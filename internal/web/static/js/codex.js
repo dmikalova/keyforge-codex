@@ -295,11 +295,7 @@
         const chip = document.createElement("span");
         chip.className = "card-chip";
         chip.append(name);
-        const x = document.createElement("button");
-        x.type = "button";
-        x.className = "mk-icon-btn card-chip-x";
-        x.setAttribute("aria-label", `Remove ${name}`);
-        x.textContent = "×";
+        const x = mklvUI.removeButton(`Remove ${name}`);
         x.addEventListener("click", () => {
           chosen.splice(chosen.indexOf(name), 1);
           renderChips();
@@ -516,11 +512,7 @@
           text.textContent = plain(w);
           text.setAttribute("aria-label", `Edit the source ${plain(w)}`);
           text.addEventListener("click", () => edit(i));
-          const x = document.createElement("button");
-          x.type = "button";
-          x.className = "mk-icon-btn source-chip-x";
-          x.setAttribute("aria-label", `Remove the source ${plain(w)}`);
-          x.textContent = "×";
+          const x = mklvUI.removeButton(`Remove the source ${plain(w)}`);
           x.addEventListener("click", () => {
             sources.splice(i, 1);
             render();

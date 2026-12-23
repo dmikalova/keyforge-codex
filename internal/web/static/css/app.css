@@ -1716,33 +1716,6 @@ body:has([data-mk-reveal][aria-expanded="true"]) .verdict-approve {
   font-size: 0.9rem;
 }
 
-/* The remove button of a chip is a circle inside the chip border. It
-   turns red on a hover, so that the remove is clear. */
-.card-chip-x,
-.source-chip-x {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
-  margin: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.card-chip-x:hover,
-.card-chip-x:focus-visible,
-.source-chip-x:hover,
-.source-chip-x:focus-visible {
-  background: var(--error);
-  color: var(--on-error, #fff);
-}
-
 .card-chips-input {
   flex: 1 1 10rem;
   min-width: 8rem;
