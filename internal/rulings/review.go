@@ -396,15 +396,27 @@ func (s *Store) waiting(ctx context.Context) ([]Queued, error) {
 		return nil, fmt.Errorf("list the waiting rulings: %w", err)
 	}
 
-	list, err := byIDs(ctx, s, ids, func(x idApprovals) string { return x.id })
+	keys := make([]string, 0, len(ids))
+	for _, x := range ids {
+		keys = append(keys, x.id)
+	}
+
+	// The rulings come from the set of Unremoved, so the bot poll after a
+	// write reads only the changed rulings again.
+	list, err := s.rulingsOf(ctx, keys)
 	if err != nil {
 		return nil, err
+	}
+
+	byID := make(map[string]Ruling, len(list))
+	for i := range list {
+		byID[list[i].ID] = list[i]
 	}
 
 	out := make([]Queued, 0, len(ids))
 
 	for _, x := range ids {
-		r, ok := list[x.id]
+		r, ok := byID[x.id]
 		if !ok {
 			continue
 		}

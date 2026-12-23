@@ -608,7 +608,11 @@ const rulingQuery = `SELECT r.id, r.kind, r.authority, r.status, coalesce(r.impo
 	ARRAY(SELECT w.reviewer_name FROM keyforge_codex.ruling_reviews w
 	      WHERE w.ruling_id = r.id AND w.revision = v.number AND w.role = 'judge'
 	        AND w.verdict = 'approve' ORDER BY w.created_at)
-	FROM keyforge_codex.rulings r
+	` + rulingFrom
+
+// rulingFrom is the FROM part of rulingQuery: a ruling r with its newest
+// revision v, its first revision f and the revision b before v.
+const rulingFrom = `FROM keyforge_codex.rulings r
 	JOIN LATERAL (SELECT * FROM keyforge_codex.ruling_revisions x
 	              WHERE x.ruling_id = r.id ORDER BY x.number DESC LIMIT 1) v ON true
 	JOIN keyforge_codex.ruling_revisions f ON f.ruling_id = r.id AND f.number = 1
@@ -733,7 +737,9 @@ func (s *Store) list(ctx context.Context, f Filter) ([]Ruling, error) {
 		where = append(where, "("+match+")")
 	}
 
-	q := rulingQuery
+	// The filter reads only the IDs. The rulings come from the set of
+	// Unremoved, which reads a ruling again only after a write to it.
+	q := `SELECT r.id::text ` + rulingFrom
 	if len(where) > 0 {
 		q += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -745,24 +751,13 @@ func (s *Store) list(ctx context.Context, f Filter) ([]Ruling, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list the rulings: %w", err)
 	}
-	defer rows.Close()
 
-	var out []Ruling
-
-	for rows.Next() {
-		r, err := scanRuling(rows)
-		if err != nil {
-			return nil, fmt.Errorf("read a ruling: %w", err)
-		}
-
-		out = append(out, r)
-	}
-
-	if err := rows.Err(); err != nil {
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
 		return nil, fmt.Errorf("list the rulings: %w", err)
 	}
 
-	return out, nil
+	return s.rulingsOf(ctx, ids)
 }
 
 // IDByKey returns the ID of the ruling with the import key, such as

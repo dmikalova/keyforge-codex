@@ -95,13 +95,37 @@ func TestUnremovedMatchesList(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 
-	same := func(step string) {
+	// direct reads the rulings with the whole query, as List did before the
+	// set, so the set is checked against the database and not against itself.
+	direct := func(where string) []Ruling {
 		t.Helper()
 
-		want, err := s.List(ctx, Filter{})
+		rows, err := s.db.Query(ctx, rulingQuery+" WHERE "+where+
+			` ORDER BY split_part(r.import_key, ':', 1),
+			substring(r.import_key from ':([0-9]+)$')::int, r.created_at`)
 		if err != nil {
 			t.Fatal(err)
 		}
+		defer rows.Close()
+
+		var out []Ruling
+
+		for rows.Next() {
+			r, err := scanRuling(rows)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			out = append(out, r)
+		}
+
+		return out
+	}
+
+	same := func(step string) {
+		t.Helper()
+
+		want := direct("r.status NOT IN ('deleted', 'duplicate')")
 
 		got, err := s.Unremoved(ctx)
 		if err != nil {
@@ -109,7 +133,31 @@ func TestUnremovedMatchesList(t *testing.T) {
 		}
 
 		if !reflect.DeepEqual(got, want) {
-			t.Fatalf("%s: Unremoved differs from List:\n got %+v\nwant %+v", step, got, want)
+			t.Fatalf(
+				"%s: Unremoved differs from the database:\n got %+v\nwant %+v",
+				step,
+				got,
+				want,
+			)
+		}
+
+		listed, err := s.List(ctx, Filter{})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !reflect.DeepEqual(listed, want) {
+			t.Fatalf("%s: List differs from the database:\n got %+v\nwant %+v", step, listed, want)
+		}
+
+		// A removed ruling is not in the set, so List reads it on its own.
+		removed, err := s.List(ctx, Filter{Removed: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if all := direct("true"); !reflect.DeepEqual(removed, all) {
+			t.Fatalf("%s: List with the removed differs:\n got %+v\nwant %+v", step, removed, all)
 		}
 	}
 

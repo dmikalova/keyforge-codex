@@ -3,6 +3,7 @@ package rulings
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -154,6 +155,48 @@ func (s *Store) Unremoved(ctx context.Context) ([]Ruling, error) {
 	out := make([]Ruling, 0, len(a.order))
 	for _, id := range a.order {
 		out = append(out, a.byID[id])
+	}
+
+	return out, nil
+}
+
+// rulingsOf returns the rulings of ids in their order. It takes them from
+// the set of Unremoved and reads only a removed ruling from the database.
+func (s *Store) rulingsOf(ctx context.Context, ids []string) ([]Ruling, error) {
+	all, err := s.Unremoved(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	byID := make(map[string]Ruling, len(all))
+	for i := range all {
+		byID[all[i].ID] = all[i]
+	}
+
+	var missing []string
+
+	for _, id := range ids {
+		if _, ok := byID[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+
+	if len(missing) > 0 {
+		got, err := byIDs(ctx, s, missing, func(id string) string { return id })
+		if err != nil {
+			return nil, err
+		}
+
+		maps.Copy(byID, got)
+	}
+
+	var out []Ruling
+
+	for _, id := range ids {
+		// A ruling that was deleted between the two reads is gone.
+		if r, ok := byID[id]; ok {
+			out = append(out, r)
+		}
 	}
 
 	return out, nil
