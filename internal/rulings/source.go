@@ -1,7 +1,9 @@
 package rulings
 
 import (
+	"cmp"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -30,7 +32,7 @@ type SourceLink struct {
 // Commas and • split the sources. "Title (https://…)" and a bare URL
 // become links. Wikitext such as [[Page]] or [https://… Title] stays.
 func SourceWiki(typed string) string {
-	parts := splitSources(typed)
+	parts := sortSources(splitSources(typed))
 	out := make([]string, 0, len(parts))
 
 	for _, p := range parts {
@@ -51,7 +53,7 @@ func SourceWiki(typed string) string {
 // SourceText turns RulesSource wikitext into the form people type, so that
 // SourceWiki gives the same wikitext back.
 func SourceText(wiki string) string {
-	parts := splitSources(wiki)
+	parts := sortSources(splitSources(wiki))
 	for i, p := range parts {
 		m := extLink.FindStringSubmatch(p)
 
@@ -71,7 +73,7 @@ func SourceText(wiki string) string {
 // SourceLinks are the sources of RulesSource wikitext as plain titles and
 // link URLs.
 func SourceLinks(wiki string) []SourceLink {
-	parts := splitSources(wiki)
+	parts := sortSources(splitSources(wiki))
 	out := make([]SourceLink, 0, len(parts))
 
 	for _, p := range parts {
@@ -103,7 +105,7 @@ type SourceRef struct {
 // SourceRefs are the sources of RulesSource wikitext, each as it is
 // written.
 func SourceRefs(wiki string) []SourceRef {
-	parts := splitSources(wiki)
+	parts := sortSources(splitSources(wiki))
 	out := make([]SourceRef, 0, len(parts))
 
 	for _, p := range parts {
@@ -166,6 +168,70 @@ func sourceID(p string) string {
 // rulebook entries put after a card name.
 func WithoutSetRefs(s string) string {
 	return setRef.ReplaceAllString(s, "")
+}
+
+// sortSources puts the sources in the order that Codex shows and saves:
+// by sourceRank, then by their text. The sort is stable, so two sources with
+// the same rank and text keep their order.
+func sortSources(parts []string) []string {
+	slices.SortStableFunc(parts, func(a, b string) int {
+		return cmp.Or(
+			cmp.Compare(sourceRank(a), sourceRank(b)),
+			strings.Compare(sourceKey(a), sourceKey(b)),
+		)
+	})
+
+	return parts
+}
+
+// sourceRank is the priority of a source: a rule first (a Codex record, an
+// Archon Arcana page or a plain name such as Rulebook), then a linked source
+// such as a newsletter or a podcast, then a file.
+func sourceRank(p string) int {
+	if _, ok := FileSource(p); ok {
+		return 2
+	}
+
+	if m := extLink.FindStringSubmatch(p); m != nil && m[0] == p {
+		return 1
+	}
+
+	if m := wikiLink.FindStringSubmatch(p); m != nil && m[0] == p && mediaPage(m[1]) {
+		return 1
+	}
+
+	if bareURL.MatchString(p) || typedLink.MatchString(p) {
+		return 1
+	}
+
+	return 0
+}
+
+// mediaPages are the Archon Arcana pages of a podcast or a show: a source
+// of the same rank as a newsletter, not a rule.
+var mediaPages = []string{"crucible cast"}
+
+// mediaPage reports whether a page link names a media page, with or
+// without a section.
+func mediaPage(page string) bool {
+	name, _, _ := strings.Cut(page, "#")
+	name = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(name, "_", " ")))
+
+	return slices.Contains(mediaPages, name)
+}
+
+// sourceKey is the text of a source for the alphabetical order: its shown
+// text in lower case.
+func sourceKey(p string) string {
+	if m := wikiLink.FindStringSubmatch(p); m != nil && m[0] == p {
+		return strings.ToLower(strings.TrimSpace(cmpOr(m[2], m[1])))
+	}
+
+	if m := typedLink.FindStringSubmatch(p); m != nil && m[0] == p {
+		return strings.ToLower(strings.TrimSpace(m[1]))
+	}
+
+	return strings.ToLower(strings.TrimSpace(Plain(p)))
 }
 
 // splitSources splits sources at • and at commas outside brackets and

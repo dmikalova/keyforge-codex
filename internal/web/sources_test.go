@@ -29,12 +29,12 @@ func TestSourceItems(t *testing.T) {
 			"Reverse Time FAQ",
 		)+"•[[Crucible_Cast#Episode_4|Crucible Cast 4]]", names)
 	want := []SourceItem{
-		{Text: "mrb-glossary:Upgrades", URL: RulingURL("u1")},
 		{Text: "Elusive", URL: rulings.WikiURL("Elusive"), Ext: true},
-		{Text: "https://x.example/34", URL: "https://x.example/34"},
-		{Text: "Rulebook"},
 		{Text: "Reverse Time FAQ", URL: RulingURL(id)},
+		{Text: "Rulebook"},
+		{Text: "mrb-glossary:Upgrades", URL: RulingURL("u1")},
 		{Text: "Crucible Cast 4", URL: rulings.WikiURL("Crucible_Cast") + "#Episode_4", Ext: true},
+		{Text: "https://x.example/34", URL: "https://x.example/34"},
 	}
 
 	if !slices.Equal(got, want) {

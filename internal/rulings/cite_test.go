@@ -28,7 +28,8 @@ func TestRecordSource(t *testing.T) {
 	}
 
 	refs := SourceRefs(src)
-	if len(refs) != 2 || refs[0].Page != RecordPrefix+id || refs[0].Text != "Reverse Time FAQ / x" {
+	// The rules sort by their text, so Most Powerful comes first.
+	if len(refs) != 2 || refs[1].Page != RecordPrefix+id || refs[1].Text != "Reverse Time FAQ / x" {
 		t.Errorf("SourceRefs = %+v", refs)
 	}
 }

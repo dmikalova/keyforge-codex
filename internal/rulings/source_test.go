@@ -3,6 +3,7 @@ package rulings
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -93,5 +94,27 @@ func TestReviseSource(t *testing.T) {
 	if err != nil || r.Latest.Number != 2 || r.Latest.AASource != source ||
 		r.Latest.DateRaw != "09-11-2023" {
 		t.Errorf("after the edit %+v, %v", r.Latest, err)
+	}
+}
+
+func TestSortSources(t *testing.T) {
+	t.Parallel()
+
+	bpp := "[https://example.com/bpp/12 BPP Issue #12]"
+	rule := "[[record:0b8f6a1e-1c2d-4e3f-8a9b-0c1d2e3f4a5b|Lasting Effects]]"
+	page := "[[Elusive]]"
+	file := "[[:File:Tentacus.jpg]]"
+	text := "Discord, 2024"
+
+	got := SourceWiki(strings.Join([]string{text, file, bpp, rule, page}, " • "))
+	want := strings.Join([]string{"2024", "Discord", page, rule, bpp, file}, sourceSep)
+
+	if got != want {
+		t.Errorf("SourceWiki = %q, want %q", got, want)
+	}
+
+	refs := SourceRefs(bpp + sourceSep + rule)
+	if len(refs) != 2 || refs[0].Text != "Lasting Effects" || refs[1].Text != "BPP Issue #12" {
+		t.Errorf("SourceRefs = %+v", refs)
 	}
 }
