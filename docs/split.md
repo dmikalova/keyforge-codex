@@ -49,7 +49,7 @@ go run ./cmd/split-copy -write
 The copy runs in one transaction:
 
 1. It gives the admin the 2 app roles.
-2. It empties the keyforge_codex tables.
+2. It empties the keyforge_codex tables with DELETE.
 3. It copies each table by column name.
 4. It compares the row count and the checksum of each table.
 5. It takes the 2 roles back and commits.

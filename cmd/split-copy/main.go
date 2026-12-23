@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -126,15 +127,17 @@ func run(args []string) error {
 	return nil
 }
 
-// copyTables empties the target tables and copies each table by name.
+// copyTables empties the target tables and copies each table by name. It
+// empties them with DELETE, the referencing tables first, because the app
+// role has no TRUNCATE right.
 func copyTables(ctx context.Context, tx pgx.Tx) error {
-	quoted := make([]string, 0, len(tables))
-	for _, t := range tables {
-		quoted = append(quoted, toSchema+"."+pgx.Identifier{t}.Sanitize())
-	}
-
-	if _, err := tx.Exec(ctx, "TRUNCATE "+strings.Join(quoted, ", ")); err != nil {
-		return fmt.Errorf("empty %s: %w", toSchema, err)
+	for _, t := range slices.Backward(tables) {
+		if _, err := tx.Exec(
+			ctx,
+			"DELETE FROM "+toSchema+"."+pgx.Identifier{t}.Sanitize(),
+		); err != nil {
+			return fmt.Errorf("empty %s.%s: %w", toSchema, t, err)
+		}
 	}
 
 	for _, t := range tables {
