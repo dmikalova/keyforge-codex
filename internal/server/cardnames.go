@@ -1,15 +1,16 @@
 package server
 
 import (
-	"encoding/json"
+	"io"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/dmikalova/keyforge-codex/internal/web"
 )
 
-// cardNames writes the page names of the cards, A to Z, for the cards
-// field of the ruling forms.
+// cardNames writes the page names of the cards, A to Z, one on each line,
+// for the cards field of the ruling forms (complete.ModeChips).
 func (s *Server) cardNames(w http.ResponseWriter, _ *http.Request) {
 	var names []string
 
@@ -22,11 +23,7 @@ func (s *Server) cardNames(w http.ResponseWriter, _ *http.Request) {
 	slices.Sort(names)
 	names = slices.Compact(names)
 
-	if names == nil {
-		names = []string{}
-	}
-
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	_ = json.NewEncoder(w).Encode(names)
+	_, _ = io.WriteString(w, strings.Join(names, "\n")+"\n")
 }

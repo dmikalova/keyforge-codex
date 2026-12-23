@@ -10,6 +10,7 @@ import (
 	"time"
 
 	kfui "github.com/dmikalova/keyforge-ui"
+	"github.com/dmikalova/mklv-ui/complete"
 	"github.com/dmikalova/mklv-ui/diffview"
 
 	"github.com/dmikalova/keyforge-codex/internal/cards"
@@ -1150,9 +1151,25 @@ func (r RulingItem) ApprovalText() string {
 	return out
 }
 
-// CardNamesPath is the path of the card page names (CardPageName), for the
-// cards field of the ruling forms.
+// CardNamesPath is the path of the card page names (CardPageName), one on
+// each line, for the cards field of the ruling forms.
 const CardNamesPath = "/api/card-names"
+
+// CardChips is the cards field of the ruling forms: a chip for each card
+// page name, with a fuzzy match and the card view on a hover. id is the id
+// of its list, unique on the page.
+func CardChips(id string) complete.Box {
+	return complete.Box{
+		ID:    id,
+		Label: "Card names",
+		Data: complete.Data{
+			Mode:  complete.ModeChips,
+			Names: CardNamesPath,
+			// The gallery finds a card by its page name.
+			Peek: kfui.PeekURL("") + "{name}",
+		},
+	}
+}
 
 // CardPageName is the Archon Arcana page name of a card, as RulesPages
 // names it: the title, with "(Evil Twin)" for an evil twin.

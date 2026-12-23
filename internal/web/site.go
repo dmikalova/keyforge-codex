@@ -7,6 +7,7 @@ import (
 
 	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/assets"
+	"github.com/dmikalova/mklv-ui/complete"
 	"github.com/dmikalova/mklv-ui/layout"
 )
 
@@ -46,8 +47,8 @@ var CodexSite = func() *layout.Site {
 			},
 			kfui.CreditEmoji,
 		},
-		Styles:  []string{assets.PeekCSS, kfui.CardViewCSS, "css/app.css"},
-		Scripts: []string{assets.Peek, "js/learn.js", "js/codex.js"},
+		Styles:  []string{assets.PeekCSS, complete.CSS, kfui.CardViewCSS, "css/app.css"},
+		Scripts: []string{assets.Peek, complete.JS, "js/learn.js", "js/codex.js"},
 	})
 	if err != nil {
 		panic(err)

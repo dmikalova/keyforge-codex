@@ -36,8 +36,9 @@ templ recordFields(f recordForm) {
 	}
 	<label>
 		Cards (optional)
-		<input name="cards" type="text" value={ f.Cards } data-card-chips={ CardNamesPath } placeholder="Anger, Bumpsy" autocomplete="off" title="Card titles, with a comma between them. Archon Arcana shows the record on these card pages. Leave it empty to attach the cards that the text links."/>
+		<input name="cards" type="text" value={ f.Cards } placeholder="Anger, Bumpsy" title="Card titles, with a comma between them. Archon Arcana shows the record on these card pages. Leave it empty to attach the cards that the text links." { CardChips(f.ID + "-cards").Attrs()... }/>
 	</label>
+	@CardChips(f.ID + "-cards").List()
 	if f.Question != questionNone {
 		<div class="mk-float">
 			<textarea id={ f.ID + "-question" } name="question" rows="2" placeholder=" " required?={ f.Question == questionRequired } title={ f.QuestionTitle }>{ f.QuestionText }</textarea>

@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"crypto/ed25519"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -174,11 +173,7 @@ func TestCardNames(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, web.CardNamesPath, nil))
 
-	var names []string
-	if err := json.Unmarshal(w.Body.Bytes(), &names); err != nil {
-		t.Fatal(err)
-	}
-
+	names := strings.Split(strings.TrimSpace(w.Body.String()), "\n")
 	if want := []string{"Anger", "Drecker", "Drecker (Evil Twin)"}; !slices.Equal(names, want) {
 		t.Errorf("names = %q, want %q", names, want)
 	}

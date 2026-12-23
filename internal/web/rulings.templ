@@ -44,8 +44,9 @@ templ ReviewPage(v PageView, l ReviewList) {
 				}
 				<label>
 					Card
-					<input name="card" type="text" value={ l.Card } data-card-chips={ CardNamesPath } placeholder="Card title" autocomplete="off"/>
+					<input name="card" type="text" value={ l.Card } placeholder="Card title" { CardChips("filter-cards").Attrs()... }/>
 				</label>
+				@CardChips("filter-cards").List()
 				<label>
 					Text
 					<input name="q" type="search" value={ l.Text } placeholder="Words, a title or a key" title="Search the text, the title, or a key such as community-commentary:175" autocomplete="off"/>
