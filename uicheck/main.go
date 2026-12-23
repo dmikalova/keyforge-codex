@@ -1,7 +1,6 @@
-// Command uicheck drives learn.keyforge.cards in headless Chrome and checks
+// Command uicheck drives codex.keyforge.cards in headless Chrome and checks
 // the parts that the Go tests do not reach: the page frame, the layout at a
-// desk width and a phone width, the glossary search, the guide progress and
-// the tap targets. Run it with `mage ui:check`, which starts a local server.
+// desk width and a phone width, the glossary search and the tap targets. Run it with `mage ui:check`, which starts a local server.
 //
 // It is its own module, so the site's module does not depend on chromedp.
 package main
@@ -62,11 +61,6 @@ type checker struct {
 	failed bool
 }
 
-// chapters are the slugs of the guide, in order.
-var chapters = []string{
-	"the-goal", "setup", "your-turn", "cards", "using-cards", "aember", "first-game",
-}
-
 func run(base, out string, w width) bool {
 	actx, cancel := chromedp.NewExecAllocator(
 		context.Background(),
@@ -112,16 +106,12 @@ func run(base, out string, w width) bool {
 	c.scheme("dark")
 
 	c.pagesRender()
-	c.localPage()
-	c.referencePage()
 	c.header()
 	c.slashKey()
-	c.headerSearch()
 	c.glossarySearch()
 	c.emptySearch()
 	c.entryLinks()
 	c.kindChips()
-	c.progress()
 	c.confirmAsk()
 	c.themeDialog()
 	c.aboutDialog()
@@ -272,29 +262,9 @@ func (c *checker) noSideScroll(label string) {
 	c.expect(label+" has no side scroll", len(parts) == 2 && parts[0] == parts[1], got)
 }
 
-// pagesRender checks that each page shows its real content: the chapter
-// list, the text of each chapter with its images, and the glossary
-// entries. It takes a screenshot of the whole page.
+// pagesRender checks that the glossary at the root shows its entries.
 func (c *checker) pagesRender() {
 	c.open("/")
-	got := c.eval(
-		`[...document.querySelectorAll('.chapters a[data-chapter] strong')].map(e => e.textContent.trim()).filter(Boolean).length + ' ' + (document.querySelector('.hero .logo-title img')?.naturalWidth > 0)`,
-	)
-	c.expect("home shows 7 chapters and the logo", got == "7 true", got)
-	c.noSideScroll("home")
-	c.fullShot("home")
-
-	for i, slug := range chapters {
-		c.open("/learn/" + slug)
-		got := c.eval(
-			`(() => { const a = document.querySelector('article.chapter'); if (!a) return 'no article'; const h = a.querySelector('h1')?.textContent.trim(); const words = a.innerText.split(/\s+/).length; const imgs = [...a.querySelectorAll('img')]; const broken = imgs.filter(i => i.complete && i.naturalWidth === 0).length; return (h ? 'title' : 'no title') + ' ' + (words > 150 ? 'text' : 'short ' + words) + ' ' + (broken === 0 ? 'images' : broken + ' broken') })()`,
-		)
-		c.expect("chapter "+slug+" renders", got == "title text images", got)
-		c.noSideScroll("chapter " + slug)
-		c.fullShot(fmt.Sprintf("chapter-%d-%s", i+1, slug))
-	}
-
-	c.open("/glossary")
 	n := c.eval(`String(document.querySelectorAll('#entries .entry:not([hidden])').length)`)
 	c.expect("glossary shows its entries", atoi(n) > 100, n)
 	c.noSideScroll("glossary")
@@ -303,7 +273,7 @@ func (c *checker) pagesRender() {
 
 // slashKey checks that / goes to the rules search on each page type.
 func (c *checker) slashKey() {
-	for _, p := range []string{"/", "/learn/setup", "/glossary"} {
+	for _, p := range []string{"/"} {
 		c.open(p)
 		c.eval(`(() => { document.activeElement?.blur(); return '' })()`)
 		c.key("/")
@@ -314,25 +284,10 @@ func (c *checker) slashKey() {
 	}
 }
 
-// headerSearch checks that the header search of a chapter sends the words
-// to the glossary.
-func (c *checker) headerSearch() {
-	c.open("/learn/setup")
-	c.eval(
-		`(() => { const i = document.querySelector('[data-mk-search]'); i.value = 'elusive'; i.form.requestSubmit(); return '' })()`,
-	)
-	c.waitFor("the search loads the glossary", `location.pathname === '/glossary'`)
-	c.wait(700 * time.Millisecond)
-	got := c.eval(
-		`location.search + ' ' + document.getElementById('q').value + ' ' + ([...document.querySelectorAll('#entries .entry:not([hidden])')].sort((a, b) => a.style.order - b.style.order)[0]?.dataset.title || '')`,
-	)
-	c.expect("the header search finds Elusive", got == "?q=elusive elusive Elusive", got)
-}
-
 // glossarySearch checks the live search: the best entry first and open,
 // the query in the URL, and Esc to clear it.
 func (c *checker) glossarySearch() {
-	c.open("/glossary")
+	c.open("/")
 	c.typeSearch("taunt")
 	got := c.eval(
 		`(() => { const shown = [...document.querySelectorAll('#entries .entry:not([hidden])')].sort((a, b) => a.style.order - b.style.order); return (shown[0]?.dataset.title || 'none') + ' ' + shown[0]?.open + ' ' + location.search })()`,
@@ -365,7 +320,7 @@ func (c *checker) glossarySearch() {
 
 // emptySearch checks the message of a search that finds nothing.
 func (c *checker) emptySearch() {
-	c.open("/glossary?q=zzqqxxwv")
+	c.open("/?q=zzqqxxwv")
 	got := c.eval(
 		`(() => { const e = document.getElementById('empty'); return (e.hidden ? 'hidden' : 'shown') + ' ' + document.querySelectorAll('#entries .entry:not([hidden])').length })()`,
 	)
@@ -388,7 +343,7 @@ func (c *checker) emptySearch() {
 // entryLinks checks that the links in the glossary entries are tap targets
 // of 24px or more, as WCAG 2.5.8 asks.
 func (c *checker) entryLinks() {
-	c.open("/glossary")
+	c.open("/")
 	got := c.eval(
 		`(() => { for (const d of document.querySelectorAll('#entries .entry')) d.open = true; const small = [...document.querySelectorAll('#entries .entry .body a')].map(a => [a, Math.min(...[...a.getClientRects()].map(r => r.height))]).filter(([a, h]) => h > 0 && h < 24); return small.length ? small.length + ' small, such as ' + small[0][0].textContent.trim() + ' ' + small[0][1].toFixed(1) + 'px' : 'all 24px or more' })()`,
 	)
@@ -398,7 +353,7 @@ func (c *checker) entryLinks() {
 // kindChips checks that a kind chip above the list and the kind chip of an
 // entry both show only the entries of that kind.
 func (c *checker) kindChips() {
-	c.open("/glossary")
+	c.open("/")
 	only := `(() => { const k = document.querySelector('.kinds [data-kind]:not([data-kind=""])').dataset.kind; ` +
 		`%s; const shown = [...document.querySelectorAll('#entries .entry')].filter(e => !e.hidden); ` +
 		`return shown.length > 0 && shown.every(e => e.dataset.kind === k) ? 'only ' + k : shown.length + ' shown, kinds ' + [...new Set(shown.map(e => e.dataset.kind))].join(', ') })()`
@@ -406,7 +361,7 @@ func (c *checker) kindChips() {
 		fmt.Sprintf(only, `document.querySelector('.kinds [data-kind="' + k + '"]').click()`),
 	)
 	c.expect("a kind chip shows only its kind", strings.HasPrefix(got, "only "), got)
-	c.open("/glossary")
+	c.open("/")
 	got = c.eval(
 		fmt.Sprintf(
 			only,
@@ -414,57 +369,6 @@ func (c *checker) kindChips() {
 		),
 	)
 	c.expect("the kind chip of an entry shows only its kind", strings.HasPrefix(got, "only "), got)
-}
-
-// progress checks the chapter gems: a chapter is done when the reader sees
-// its start and its end and stays a short time, and the home page lights its
-// gem.
-func (c *checker) progress() {
-	c.open("/")
-	c.eval(`(() => { localStorage.removeItem('learn.done'); return '' })()`)
-	c.open("/")
-	got := c.eval(`String(document.querySelectorAll('.chapters a.done').length)`)
-	c.expect("no gem is lit at the start", got == "0", got)
-
-	got = c.eval(
-		`(() => { const a = document.querySelector('.find-local a'); const r = a?.getBoundingClientRect(); return a ? a.getAttribute('href') + ' ' + (r.height >= 24) : 'none' })()`,
-	)
-	c.expect("the home page links to the group finder", got == "/local true", got)
-
-	// Chapters 1 to 6 each have their own gem, grey until read.
-	got = c.eval(`[...document.querySelectorAll('.chapters .num')].map(n => {
-		const s = getComputedStyle(n, '::before');
-		const m = s.backgroundImage.match(/token\/([a-z0-9-]+)(?:\.[0-9a-f]{10})?\.webp/);
-		return (m ? m[1] : 'none') + (s.filter.includes('grayscale') ? ':grey' : ':lit');
-	}).join(' ')`)
-	c.expect("chapters 1 to 6 have gems 1 to 6, all grey",
-		got == "aember-gem-1:grey aember-gem-2:grey aember-gem-3:grey aember-gem-4:grey "+
-			"aember-gem-5:grey aember-gem-6:grey key-yellow-unforged:grey", got)
-
-	// A quick visit to the end does not count: the reader must stay about
-	// 20 seconds on the chapter.
-	c.open("/learn/setup")
-	c.eval(`(() => { document.querySelector('.pager').scrollIntoView(); return '' })()`)
-	c.wait(2 * time.Second)
-	got = c.eval(`String((localStorage.getItem('learn.done') || '').includes('setup'))`)
-	c.expect("a quick visit to the end does not mark the chapter done", got == "false", got)
-	c.wait(18 * time.Second)
-	c.waitFor("the end of a chapter marks it done after a short stay",
-		`(localStorage.getItem('learn.done') || '').includes('setup')`)
-
-	c.open("/")
-	got = c.eval(
-		`[...document.querySelectorAll('.chapters a.done')].map(a => a.dataset.chapter).join(',') + ' ' + document.querySelector('.chapters a.done .num')?.title`,
-	)
-	c.expect("home lights the gem of the done chapter", got == "setup Done", got)
-
-	got = c.eval(`(() => {
-		const s = getComputedStyle(document.querySelector('.chapters a.done .num'), '::before');
-		return s.backgroundImage.includes('aember-gem-2') + ' ' + s.filter;
-	})()`)
-	c.expect("the lit gem of chapter 2 is gem 2 in color", got == "true none", got)
-	c.shot("home-progress")
-	c.eval(`(() => { localStorage.removeItem('learn.done'); return '' })()`)
 }
 
 func atoi(s string) int {
@@ -507,7 +411,7 @@ func (c *checker) noMeRequests(g *liveGuard) {
 
 // confirmAsk checks that a form with data-mk-confirm asks in the page, not in a
 // browser dialog. The review page is behind a login, so the check adds a form
-// to the home page.
+// to the glossary.
 func (c *checker) confirmAsk() {
 	c.open("/")
 	c.eval(`(() => {

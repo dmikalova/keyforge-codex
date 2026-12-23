@@ -353,7 +353,7 @@ var (
 	)
 	mdBold    = regexp.MustCompile(`\*\*([^*]+)\*\*`)
 	mdItalic  = regexp.MustCompile(`(^|[^\w*])[_*]([^_*\n]+)[_*]`)
-	mdGlossLn = regexp.MustCompile(`\[([^\]]+)\]\(/glossary#[^)]*\)`)
+	mdGlossLn = regexp.MustCompile(`\[([^\]]+)\]\(/(?:glossary)?#[^)]*\)`)
 	mdLinkLn  = regexp.MustCompile(`\[([^\]]+)\]\((https?://[^)]+)\)`)
 	mdOther   = regexp.MustCompile(`\[([^\]]+)\]\([^)]*\)`)
 	mdBullet  = regexp.MustCompile(`(?m)^[-*] `)

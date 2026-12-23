@@ -156,7 +156,7 @@ func TestRenderDocumentNotes(t *testing.T) {
 	}
 
 	page := string(d.HTML)
-	for _, want := range []string{`href="/glossary#ghostly-hand"`, `class="footnotes"`, `href="#fn:1"`} {
+	for _, want := range []string{`href="/#ghostly-hand"`, `class="footnotes"`, `href="#fn:1"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %q:\n%s", want, page)
 		}

@@ -585,7 +585,7 @@ func reviewHandlerWith(
 	auth := client.New(client.Config{Keys: client.StaticKeys{"k1": pub}})
 
 	return New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store, Auth: auth,
+		Content: c, Rulings: store, Auth: auth,
 		LoginSecret: "login-key", DiscordUsers: reviewerAccounts, Agentics: agentics,
 		AASource: func(ctx context.Context, p rulings.AAPage) (string, error) {
 			src, _, err := fakeRulings{}.Page(ctx, p.Key)
@@ -1140,7 +1140,7 @@ func TestBotAssessments(t *testing.T) {
 		Printings: []card.Printing{{Set: "cota", Image: "cota/anger.webp"}},
 	}}})
 	on := Options{
-		Content: c, PreviewImages: blankImage, Rulings: store, BotSecret: "s3cret",
+		Content: c, Rulings: store, BotSecret: "s3cret",
 		Cards: staticCards{snap}, LoginSecret: "login-key", DiscordUsers: fakeDiscordUsers{
 			"d-2": {ID: "user-2", Roles: []string{client.RoleCodexJudge}},
 			"d-1": {
@@ -1152,7 +1152,7 @@ func TestBotAssessments(t *testing.T) {
 	}
 
 	if rec := get(
-		Options{Content: c, PreviewImages: blankImage, Rulings: store},
+		Options{Content: c, Rulings: store},
 		"Bearer ",
 	); rec.Code !=
 		http.StatusServiceUnavailable {
@@ -1411,7 +1411,7 @@ func TestExportDiff(t *testing.T) {
 
 	handler := func(live string, err error) http.Handler {
 		return New(Options{
-			Content: c, PreviewImages: blankImage, Rulings: store,
+			Content: c, Rulings: store,
 			Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 			AASource: func(context.Context, rulings.AAPage) (string, error) {
 				return live, err
@@ -1469,7 +1469,7 @@ func TestExportDiff(t *testing.T) {
 	deleted.list[0].Status = rulings.StatusDeleted
 
 	body := getAs(New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: deleted,
+		Content: c, Rulings: deleted,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return src, nil
@@ -1515,7 +1515,7 @@ func TestExportTake(t *testing.T) {
 	live := "==FAQ==\n{{RuleData\n|RulesText=First?//Yes.\n}}\n" +
 		strings.Replace(src, "//No.", "//Maybe.", 1)
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return live, nil
@@ -1582,7 +1582,7 @@ func TestExportKeep(t *testing.T) {
 	src, _, _ := store.Page(context.Background(), rulings.PageFAQ)
 	live := strings.Replace(src, "//No.", "//Maybe.", 1)
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return live, nil
@@ -1626,7 +1626,7 @@ func TestExportImportNew(t *testing.T) {
 	src, _, _ := store.Page(context.Background(), rulings.PageFAQ)
 	live := src + "==FAQ==\n{{RuleData\n|RulesText=Later?//Yes.\n|RulesType=FAQ\n}}\n"
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return live, nil
@@ -1678,7 +1678,7 @@ func TestExportLink(t *testing.T) {
 	src, _, _ := store.Page(context.Background(), rulings.PageFAQ)
 	live := src + "==FAQ==\n{{RuleData\n|RulesText=Later?//Yes.\n|RulesType=FAQ\n}}\n"
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return live, nil
@@ -1840,7 +1840,7 @@ func TestExportImportAndClose(t *testing.T) {
 	src, _, _ := store.Page(context.Background(), rulings.PageFAQ)
 	live := src + "==FAQ==\n{{RuleData\n|RulesText=Does it happen later?//Yes, it does.\n|RulesType=FAQ\n}}\n"
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return live, nil
@@ -2044,7 +2044,7 @@ func TestLiveRoles(t *testing.T) {
 
 	login := fakeDiscordUsers{"d-u1": {ID: "u1", Roles: []string{client.RoleCodexViewer}}}
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: fakeRulings{follows: &[]string{}},
+		Content: c, Rulings: fakeRulings{follows: &[]string{}},
 		Auth:        client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		LoginSecret: "login-key", DiscordUsers: login,
 	}).Handler()

@@ -14,7 +14,7 @@ func TestSetRulings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s := New(Options{Content: c, PreviewImages: blankImage})
+	s := New(Options{Content: c})
 	h := s.Handler()
 
 	// Rulings without the glossary rules keep the embedded rulebook.
@@ -23,7 +23,7 @@ func TestSetRulings(t *testing.T) {
 	}}}
 	s.SetRulings([]rulings.Ruling{faq})
 
-	if _, body := get(t, h, "/glossary"); !strings.Contains(body, `id="exhaust-exhausted"`) {
+	if _, body := get(t, h, "/"); !strings.Contains(body, `id="exhaust-exhausted"`) {
 		t.Fatal("the embedded glossary is gone")
 	}
 
@@ -39,7 +39,7 @@ func TestSetRulings(t *testing.T) {
 	}
 	s.SetRulings([]rulings.Ruling{faq, rule})
 
-	_, body := get(t, h, "/glossary")
+	_, body := get(t, h, "/")
 	for _, want := range []string{
 		`id="exhausted"`, `data-ids="exhaust-exhausted"`, "An exhausted card cannot be used.",
 		`data-kind="MRB General FAQ"`,

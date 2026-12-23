@@ -1,20 +1,11 @@
 package server
 
 import (
-	"io"
 	"net/http"
 	"strings"
 
 	"github.com/dmikalova/keyforge-codex/internal/rulings"
 	"github.com/dmikalova/keyforge-codex/internal/web"
-)
-
-// The production hosts. Another host, such as a test or a Cloud Run URL,
-// serves every path. A host that starts with "codex.", such as
-// codex.localhost, is Codex for local work.
-const (
-	learnHost = "learn.keyforge.cards"
-	codexHost = "codex.keyforge.cards"
 )
 
 // legacyPrefix starts each Codex path from the time it was a part of learn.
@@ -26,16 +17,10 @@ var oldPrefixes = []string{
 	"/agentic", "/overview", "/settings", "/all",
 }
 
-// glossaryRoute is the route of the glossary page. The Codex root serves it.
-const glossaryRoute = "/glossary"
-
 // underPrefix reports whether a path is a prefix or under it.
 func underPrefix(p, prefix string) bool {
 	return p == prefix || strings.HasPrefix(p, prefix+"/")
 }
-
-// codexPath reports whether a path belongs to the rulings manager.
-func codexPath(p string) bool { return underPrefix(p, web.ManagePath) }
 
 // oldCodexPath is the /manage path of a Codex path from the time before
 // /manage, or "".
@@ -75,75 +60,49 @@ func fromLegacy(p string) string {
 	return web.ManagePath + rest
 }
 
-// sharedPath reports whether both hosts serve a path: the files, the APIs
-// and the health check.
-func sharedPath(p string) bool {
-	for _, prefix := range []string{"/static/", "/api/", "/internal/", "/og/"} {
-		if strings.HasPrefix(p, prefix) {
+// guidePaths are the pages of the learn-to-play guide. They moved to
+// keyforge-learn.
+var guidePaths = []string{"/learn", "/local", "/reference"}
+
+// guidePath reports whether a path is a page of the guide.
+func guidePath(p string) bool {
+	for _, g := range guidePaths {
+		if underPrefix(p, g) {
 			return true
 		}
 	}
 
-	return p == "/health" || p == "/favicon.svg"
+	return false
 }
 
-func isCodexHost(host string) bool {
-	return host == codexHost || strings.HasPrefix(host, "codex.")
-}
-
-// codexHosts sends each page to its host. Codex serves the glossary at
-// its root and the rulings manager under /manage. Learn serves the guide.
-// An old path moves to its new place, and a form post keeps its method
-// (308).
+// codexHosts sends each old address to its new place: an old Codex path to
+// its /manage path, /glossary to the root, and a guide page to learn. A
+// form post keeps its method (308).
 func codexHosts(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		codex := isCodexHost(r.Host)
-		learn := r.Host == learnHost
 
 		switch {
-		case sharedPath(p):
-		case legacyPath(p) && (codex || learn):
-			moveTo(w, r, codexOrigin(r), fromLegacy(p))
+		case legacyPath(p):
+			moveTo(w, r, "", fromLegacy(p))
 
 			return
-		case codex && p == "/":
-			r.URL.Path = glossaryRoute
-		case codex && p == "/robots.txt":
-			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			_, _ = io.WriteString(w, "User-agent: *\nDisallow: "+web.ManagePath+"\n")
+		case p == "/glossary":
+			moveTo(w, r, "", "/")
 
 			return
-		case (codex || learn) && p == glossaryRoute:
-			moveTo(w, r, codexOrigin(r), "/")
+		case oldCodexPath(p) != "":
+			moveTo(w, r, "", oldCodexPath(p))
 
 			return
-		case (codex || learn) && oldCodexPath(p) != "":
-			moveTo(w, r, codexOrigin(r), oldCodexPath(p))
-
-			return
-		case codex && !codexPath(p):
-			moveTo(w, r, web.Origin, p)
-
-			return
-		case learn && codexPath(p):
-			moveTo(w, r, web.CodexOrigin, p)
+		case guidePath(p):
+			moveTo(w, r, web.LearnOrigin, p)
 
 			return
 		}
 
 		next.ServeHTTP(w, r)
 	})
-}
-
-// codexOrigin is the origin of Codex for a request: the production one, or
-// "" on a local Codex host.
-func codexOrigin(r *http.Request) string {
-	if r.Host == learnHost || r.Host == codexHost {
-		return web.CodexOrigin
-	}
-
-	return ""
 }
 
 // moveTo sends a request to a path, with its query, on an origin ("" for

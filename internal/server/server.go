@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"html/template"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,7 +13,6 @@ import (
 	"sync/atomic"
 
 	"github.com/a-h/templ"
-	kfpreview "github.com/dmikalova/keyforge-ui/preview"
 	"github.com/dmikalova/login/client"
 	"github.com/dmikalova/login/idtoken"
 	"github.com/dmikalova/mklv-ui/feedback"
@@ -39,12 +37,7 @@ type Options struct {
 	// Feedback is the handler of the feedback form. A nil or disabled
 	// handler turns the form off.
 	Feedback *feedback.Handler
-	// Groups is the list of local groups. Nil shows the empty list.
-	Groups Groups
-	// Submissions is the handler of the add-your-group form. A nil or
-	// disabled handler turns the form off.
-	Submissions *feedback.Handler
-	Logger      *slog.Logger
+	Logger   *slog.Logger
 	// Rulings is the rulings store of the review. Nil turns the review off.
 	Rulings Rulings
 	// Auth checks the login token and the roles of the review. Nil is the
@@ -72,17 +65,12 @@ type Options struct {
 	// Agentics is the store of the agentic proposals. Nil turns their page
 	// off.
 	Agentics Agentics
-	// PreviewImages loads the images of the chapter previews. Nil gets them
-	// from the public bucket; tests set it.
-	PreviewImages kfpreview.Images
 }
 
 // Server serves the guide and the glossary.
 type Server struct {
 	content  *content.Content
 	feedback *feedback.Handler
-	submit   *feedback.Handler
-	groups   Groups
 	log      *slog.Logger
 	cards    Cards
 	pages    atomic.Pointer[pages]
@@ -91,7 +79,6 @@ type Server struct {
 	built atomic.Pointer[builtGlossary]
 	// recordCards keeps the HTML of the cards of the records list.
 	recordCards cardCache
-	og          *chapterPreviews
 	rulings     Rulings
 	auth        *client.Client
 	botSecret   string
@@ -126,11 +113,8 @@ func New(o Options) *Server {
 	s := &Server{
 		content:     o.Content,
 		feedback:    o.Feedback,
-		submit:      o.Submissions,
-		groups:      o.Groups,
 		log:         o.Logger,
 		cards:       o.Cards,
-		og:          newChapterPreviews(o.PreviewImages),
 		rulings:     o.Rulings,
 		botSecret:   o.BotSecret,
 		auth:        o.Auth,
@@ -169,7 +153,7 @@ func New(o Options) *Server {
 // empty webhook turns the form off.
 func Feedback(webhook string, log *slog.Logger) *feedback.Handler {
 	return feedback.New(feedback.Config{
-		Site:     "learn.keyforge.cards",
+		Site:     "codex.keyforge.cards",
 		Identify: signedIn(),
 		Sender:   feedback.NewSender(webhook),
 		Logger:   log,
@@ -179,43 +163,26 @@ func Feedback(webhook string, log *slog.Logger) *feedback.Handler {
 // Handler returns the routes.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	site := web.WithFeedback(s.feedback.Enabled())
+	site := web.CodexSite
 
-	mux.HandleFunc("GET /{$}", s.home)
-	mux.HandleFunc("GET /learn", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/learn/"+s.content.Chapters[0].Slug, http.StatusMovedPermanently)
-	})
-	mux.HandleFunc("GET /learn/{slug}", s.chapter)
-	for from, to := range movedChapters {
-		mux.HandleFunc("GET /learn/"+from, func(w http.ResponseWriter, r *http.Request) {
-			http.Redirect(w, r, "/learn/"+to, http.StatusMovedPermanently)
-		})
-	}
-	mux.HandleFunc("GET /glossary", s.glossary)
-	mux.HandleFunc("GET /reference", s.reference)
-	mux.HandleFunc("GET /local", s.local)
-	mux.HandleFunc("GET /og/local.jpg", s.ogLocal)
+	mux.HandleFunc("GET /{$}", s.glossary)
 	mux.Handle("GET /favicon.svg", site.Files.File(site.Theme.DefaultFavicon()))
-	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.Origin+sitemap.Path)))
+	mux.Handle(
+		"GET /robots.txt",
+		robots.Handler(
+			robots.Extra("Disallow: "+web.ManagePath),
+			robots.Sitemap(web.Origin+sitemap.Path),
+		),
+	)
 
 	sm := sitemap.Handler(sitemap.Static(s.sitemapURLs()...))
 	mux.Handle("GET "+sitemap.Path, sm)
 	mux.Handle("GET "+sitemap.PartPattern, sm)
 	mux.Handle("GET /static/", site.Files.Handler())
-	mux.Handle("GET /static/img/og.jpg", site.Files.File(web.OGFile))
-	mux.HandleFunc("GET /og/c/{file}", s.ogChapter)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = io.WriteString(w, "ok")
 	})
-
-	if s.submit.Enabled() {
-		mux.Handle("POST /api/groups", s.submit)
-	} else {
-		mux.HandleFunc("POST /api/groups", func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "the form is off", http.StatusServiceUnavailable)
-		})
-	}
 
 	if s.feedback.Enabled() {
 		mux.Handle("POST /api/feedback", s.feedback)
@@ -245,51 +212,30 @@ func (s *Server) Handler() http.Handler {
 // search (?q=) is not indexed. Its canonical URL is the glossary.
 func robotsTag(r *http.Request) string { return robots.Tag(r) }
 
-// movedChapters sends the old address of a renamed chapter to the new one.
-var movedChapters = map[string]string{
-	"creatures": "using-cards",
-}
-
 // pageCache lets browsers and the CDN keep a page for 5 minutes. The pages
 // change only with a deploy.
 const pageCache = "public, max-age=300"
 
+// view is the frame of a page. Every page of the site is a Codex page,
+// with the Codex header.
 func (s *Server) view(r *http.Request, title, description, section string) web.PageView {
-	v := web.PageView{
+	return web.PageView{
 		Title:       title,
 		Description: description,
 		Path:        r.URL.Path,
 		Section:     section,
 		Feedback:    s.feedback.Enabled(),
-		Codex:       codexPath(r.URL.Path),
 	}
-	// Each page under the home page has the breadcrumbs from the home page.
-	if title != "" && !v.Codex {
-		v.Head = web.Breadcrumbs(title, r.URL.Path)
-	}
-
-	return v
 }
 
-// sitemapURLs lists the pages for search engines: the home page, each guide
-// chapter and the other learn pages. The glossary is on Codex. The content
-// has no dates, so no URL has a lastmod.
+// sitemapURLs lists the pages for search engines: the glossary at the root
+// and the document pages. A share path is the same page, so only the
+// document page is listed. The content has no dates, so no URL has a
+// lastmod.
 func (s *Server) sitemapURLs() []sitemap.URL {
-	urls := make([]sitemap.URL, 0, len(s.content.Chapters)+2)
-	urls = append(urls, sitemap.URL{Loc: web.Canonical("/")})
+	urls := []sitemap.URL{{Loc: web.Canonical("/")}}
 
-	for _, ch := range s.content.Chapters {
-		urls = append(urls, sitemap.URL{Loc: web.Canonical("/learn/" + ch.Slug)})
-	}
-
-	urls = append(
-		urls,
-		sitemap.URL{Loc: web.Canonical("/local")},
-		sitemap.URL{Loc: web.Canonical("/reference")},
-	)
-
-	// The document pages need the database. A share path is the same page,
-	// so only the document page is listed.
+	// The document pages need the database.
 	if s.docs != nil {
 		for _, d := range rulings.Documents {
 			urls = append(urls, sitemap.URL{Loc: web.Canonical(web.DocPagePath(d.ID))})
@@ -299,44 +245,20 @@ func (s *Server) sitemapURLs() []sitemap.URL {
 	return urls
 }
 
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	v := s.view(r, "", web.HomeDescription, "")
-	v.Head = web.HomeJSONLD()
-	s.render(w, r, web.HomePage(v, s.current().chapters))
-}
-
-// notFound serves the 404 page: the home page with the "Page not found"
+// notFound serves the 404 page: the glossary with the "Page not found"
 // notice, at the path that the reader asked for.
-func (s *Server) notFound() http.Handler { return layout.NotFoundView(http.HandlerFunc(s.home)) }
-
-func (s *Server) chapter(w http.ResponseWriter, r *http.Request) {
-	i, ok := s.content.Chapter(r.PathValue("slug"))
-	if !ok {
-		s.notFound().ServeHTTP(w, r)
-
-		return
-	}
-
-	ch := s.content.Chapters[i]
-	v := s.view(r, ch.Title, ch.Description, "learn")
-	v.OGPath = web.ChapterOGPath(ch.Slug)
-	s.render(w, r, web.ChapterPage(v, s.current().chapters, i))
-}
+func (s *Server) notFound() http.Handler { return layout.NotFoundView(http.HandlerFunc(s.glossary)) }
 
 func (s *Server) glossary(w http.ResponseWriter, r *http.Request) {
 	v := s.view(r, web.RulesSearch, web.GlossaryDescription, "glossary")
 	v.Query = strings.TrimSpace(r.URL.Query().Get("q"))
 
-	// The glossary is the root of Codex, with the Codex header.
-	v.Codex, v.Path, v.Head = true, "/", nil
+	// The glossary is the root of Codex.
+	v.Path = "/"
+	v.Head = web.CodexJSONLD()
 
 	p := s.current()
 	s.render(w, r, web.GlossaryPage(v, p.entries, web.KindCounts(p.entries)))
-}
-
-func (s *Server) reference(w http.ResponseWriter, r *http.Request) {
-	v := s.view(r, "Quick reference", web.ReferenceDescription, "learn")
-	s.render(w, r, web.ReferencePage(v, s.current().reference))
 }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, c templ.Component) {
@@ -366,10 +288,8 @@ type pages struct {
 	// glossary is the glossary that the entries come from.
 	glossary *builtGlossary
 	// timing is the timing chart that the entries come from.
-	timing    *docState
-	chapters  []content.Chapter
-	entries   []content.Entry
-	reference template.HTML
+	timing  *docState
+	entries []content.Entry
 }
 
 // current returns the expanded content of the current dataset. It expands
@@ -401,16 +321,10 @@ func (s *Server) current() *pages {
 	entries = withDocEntries(entries, t)
 
 	p := &pages{
-		version:   version,
-		glossary:  g,
-		timing:    t,
-		chapters:  slices.Clone(s.content.Chapters),
-		entries:   slices.Clone(entries),
-		reference: web.Expand(s.content.Reference, snap),
-	}
-
-	for i := range p.chapters {
-		p.chapters[i].HTML = web.Expand(p.chapters[i].HTML, snap)
+		version:  version,
+		glossary: g,
+		timing:   t,
+		entries:  slices.Clone(entries),
 	}
 
 	for i := range p.entries {

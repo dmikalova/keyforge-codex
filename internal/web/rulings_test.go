@@ -159,7 +159,7 @@ func TestOverviewPage(t *testing.T) {
 	o.Tabs.Current = TabOverview
 	o.Tabs.Review, o.Tabs.Waiting = true, 1
 	o.Tabs.Propose, o.Asks = true, 2
-	out := renderToString(t, OverviewPage(PageView{Codex: true}, o))
+	out := renderToString(t, OverviewPage(PageView{}, o))
 
 	for _, want := range []string{
 		`title="List every record">All <span class="mk-n">9</span>`,

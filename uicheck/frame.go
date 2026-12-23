@@ -28,7 +28,7 @@ func (c *checker) clearCookies() {
 // header checks the parts of the header, left to right.
 func (c *checker) header() {
 	c.clearCookies()
-	c.open("/learn/setup")
+	c.open("/")
 
 	got := c.eval(`(() => {
 		const h = document.getElementById('mk-header');
@@ -42,7 +42,7 @@ func (c *checker) header() {
 			mark?.href === 'https://keyforge.cards/' ? 'mark' : 'no mark link',
 			svg && svg.getAttribute('fill') === 'var(--primary-container)' ? 'themed svg' : 'no themed svg',
 			logo && logo.textContent === 'KF Cards' && getComputedStyle(logo).fontFamily.includes('TeutonFett') && logo.nextElementSibling?.classList.contains('mk-brand-sep') ? 'logo' : 'no logo',
-			name === 'Learn' ? 'Learn' : 'name ' + name,
+			name === 'Codex' ? 'Codex' : 'name ' + name,
 			h.querySelector('.mk-brand')?.getAttribute('href') === '/' ? 'home' : 'no home',
 			links,
 			h.querySelector('.mk-middle [data-mk-search]') ? 'search' : 'no search',
@@ -51,8 +51,8 @@ func (c *checker) header() {
 		];
 		return parts.join(' ');
 	})()`)
-	c.expect("header has the mark, logo, name, sections, search and menu",
-		got == "mark themed svg logo Learn home Guide*+Glossary+Groups search menu sticky", got)
+	c.expect("header has the mark, logo, name and menu",
+		got == "mark themed svg logo Codex home  no search menu sticky", got)
 
 	// The mark takes the colors of the theme at once.
 	fill := func() string {
@@ -120,12 +120,12 @@ func (c *checker) themeDialog() {
 	c.expect("the mode switch sets light mode", mode == "light true", mode)
 
 	c.jsClick(`#mk-theme [data-mk-close]`)
-	c.open("/learn/using-cards")
+	c.open("/?q=elusive")
 	got = c.eval(
 		`document.documentElement.dataset.theme + ' ' + document.documentElement.dataset.mode`,
 	)
 	c.expect("the next page keeps the theme and the mode", got == "logos light", got)
-	c.fullShot("chapter-logos-light")
+	c.shot("glossary-logos-light")
 	c.clearCookies()
 }
 
@@ -144,8 +144,8 @@ func (c *checker) aboutDialog() {
 	src := c.eval(
 		`[...document.querySelectorAll('#mk-about a')].find(a => a.textContent.trim() === 'Source code')?.href || ''`,
 	)
-	c.expect("the source link is the keyforge-learn repository",
-		src == "https://github.com/dmikalova/keyforge-learn", src)
+	c.expect("the source link is the keyforge-codex repository",
+		src == "https://github.com/dmikalova/keyforge-codex", src)
 
 	links := c.eval(
 		`[...document.querySelectorAll('#mk-about a')].filter(a => ['https://keyforge.cards/privacy', 'https://keyforge.cards/terms'].includes(a.href)).map(a => a.textContent.trim()).join('|')`,
@@ -182,7 +182,7 @@ func (c *checker) modes() {
 		c.clearCookies()
 		c.scheme(mode)
 
-		for _, p := range []string{"/", "/learn/your-turn", "/glossary?q=elusive"} {
+		for _, p := range []string{"/", "/?q=elusive"} {
 			c.open(p)
 			got := c.eval(`document.documentElement.dataset.mode`)
 			c.expect(fmt.Sprintf("system %s mode on %s", mode, p), got == mode, got)
@@ -200,9 +200,7 @@ func (c *checker) modes() {
 
 		c.open("/")
 		c.shot("home-" + mode)
-		c.open("/learn/your-turn")
-		c.fullShot("your-turn-" + mode)
-		c.open("/glossary?q=elusive")
+		c.open("/?q=elusive")
 		c.shot("glossary-" + mode)
 	}
 
@@ -230,7 +228,7 @@ func (c *checker) noScriptMode() {
 // notFound checks the 404 page: the home page with the notice at the top,
 // at the same URL, with the header, a favicon and no canonical.
 func (c *checker) notFound() {
-	for _, p := range []string{"/no-such-page", "/learn/no-such-chapter"} {
+	for _, p := range []string{"/no-such-page", "/manage-nope"} {
 		c.open(p)
 		got := c.eval(
 			`[location.pathname, document.querySelector('#mk-header') !== null, document.querySelector('.mk-not-found-note')?.textContent, document.querySelector('link[rel~=icon]') !== null, document.querySelector('link[rel=canonical]') === null, document.querySelector('main') !== null].join(' ')`,
@@ -248,7 +246,7 @@ func (c *checker) notFound() {
 // scrolledHeader checks that the phone header keeps its two lines after a
 // scroll down, and that it stays at the top.
 func (c *checker) scrolledHeader() {
-	c.open("/glossary")
+	c.open("/")
 	c.eval(`(() => { window.scrollTo(0, 900); return '' })()`)
 	c.wait(400 * time.Millisecond)
 	got := c.eval(
@@ -270,9 +268,9 @@ func (c *checker) scrolledHeader() {
 func (c *checker) headerOneLine() {
 	for _, w := range []int64{740, 800, 900, 1000, 1200, 1300} {
 		c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(w, c.w.h, 2, false)))
-		c.open("/learn/setup")
+		c.open("/")
 		got := c.eval(
-			`(() => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.width ? (r.top + r.bottom) / 2 : null }; const els = [document.querySelector('.mk-mark'), document.querySelector('.mk-brand'), ...document.querySelectorAll('.mk-middle .sections a'), document.querySelector('[data-mk-search]'), document.getElementById('mk-menu-button')].filter(e => e && mid(e) !== null && e.offsetParent !== null); const ms = els.map(mid); const off = els.filter((e, i) => Math.abs(ms[i] - ms[0]) > 8).map(e => e.id || e.className || e.textContent); return off.length ? 'off: ' + off.join(' ') : 'one line' })()`,
+			`(() => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.width ? (r.top + r.bottom) / 2 : null }; const els = [document.querySelector('.mk-mark'), document.querySelector('.mk-brand'), ...document.querySelectorAll('.mk-middle .sections a'), document.querySelector('#mk-header [data-mk-search]'), document.getElementById('mk-menu-button')].filter(e => e && mid(e) !== null && e.offsetParent !== null); const ms = els.map(mid); const off = els.filter((e, i) => Math.abs(ms[i] - ms[0]) > 8).map(e => e.id || e.className || e.textContent); return off.length ? 'off: ' + off.join(' ') : 'one line' })()`,
 		)
 		c.expect(fmt.Sprintf("header is one line at %dpx", w), got == "one line", got)
 	}

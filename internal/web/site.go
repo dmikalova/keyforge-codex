@@ -23,20 +23,17 @@ var Static = func() fs.FS {
 	return sub
 }()
 
-// StorageDone is the localStorage key of the guide progress. learn.js keeps
-// the slugs of the finished chapters in it.
-const StorageDone = "learn.done"
-
-// Site is the frame of every page: the header, the dialogs, the themes and
-// the static files. kfui.Themes builds the themes. Its test fails on a theme
-// below the contrast minimums, so a bad theme cannot get here.
-var Site = func() *layout.Site {
+// CodexSite is the frame of every page: the header, the dialogs, the themes
+// and the static files. kfui.Themes builds the themes. Its test fails on a
+// theme below the contrast minimums, so a bad theme cannot get here.
+var CodexSite = func() *layout.Site {
 	s, err := kfui.NewSite(kfui.Site{
-		App:         kfui.Learn,
+		App:         kfui.Codex,
 		Static:      Static,
-		Title:       "Learn KeyForge",
-		Description: HomeDescription,
-		Intro:       aboutText(),
+		Title:       "Codex",
+		Description: "The KeyForge rulings, FAQ and commentary, and their review.",
+		Feedback:    true,
+		Intro:       codexAboutText(),
 		Credits: []layout.Credit{
 			{
 				Text: "Rules text: the KeyForge Master Rulebook, by Ghost Galaxy",
@@ -49,10 +46,8 @@ var Site = func() *layout.Site {
 			},
 			kfui.CreditEmoji,
 		},
-		Search:   true,
-		Feedback: true,
-		Styles:   []string{assets.PeekCSS, kfui.CardViewCSS, "css/app.css"},
-		Scripts:  []string{assets.Peek, "js/learn.js"},
+		Styles:  []string{assets.PeekCSS, kfui.CardViewCSS, "css/app.css"},
+		Scripts: []string{assets.Peek, "js/learn.js", "js/codex.js"},
 	})
 	if err != nil {
 		panic(err)
@@ -61,40 +56,8 @@ var Site = func() *layout.Site {
 	return s
 }()
 
-// CodexSite is the frame of the Codex pages: the same files, with the Codex
-// name in the header.
-var CodexSite = func() *layout.Site {
-	s, err := kfui.NewSite(kfui.Site{
-		App:         kfui.Codex,
-		Static:      Static,
-		Title:       "Codex",
-		Description: "The KeyForge rulings, FAQ and commentary, and their review.",
-		Feedback:    true,
-		Intro:       codexAboutText(),
-		Styles:      []string{assets.PeekCSS, kfui.CardViewCSS, "css/app.css"},
-		Scripts:     []string{assets.Peek, "js/learn.js", "js/codex.js"},
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	return s
-}()
-
-// WithFeedback returns a copy of Site with the feedback form on or off.
-func WithFeedback(on bool) *layout.Site {
-	s := *Site
-	s.Feedback = on
-
-	return &s
-}
-
-// siteFor is the frame of a page: Codex or learn.
+// siteFor is the frame of a page, with the feedback form on or off.
 func siteFor(v PageView) *layout.Site {
-	if !v.Codex {
-		return WithFeedback(v.Feedback)
-	}
-
 	s := *CodexSite
 	s.Feedback = v.Feedback
 
@@ -102,4 +65,4 @@ func siteFor(v PageView) *layout.Site {
 }
 
 // HasAsset reports whether static file name exists.
-func HasAsset(name string) bool { return Site.Files.HasAsset(name) }
+func HasAsset(name string) bool { return CodexSite.Files.HasAsset(name) }

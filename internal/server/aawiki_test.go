@@ -61,7 +61,7 @@ func TestDocExportSave(t *testing.T) {
 
 	wiki := &fakeWiki{live: "old text\n"}
 	s := New(Options{
-		Content: c, PreviewImages: blankImage,
+		Content:   c,
 		Documents: fakeDocs{doc: testDoc(), added: &added, decided: &decided},
 		Auth:      client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
@@ -304,7 +304,7 @@ func TestExportSaveLinksAdded(t *testing.T) {
 	src, _, _ := store.Page(context.Background(), rulings.PageFAQ)
 	wiki := &fakeWiki{live: src}
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			if n := len(wiki.saved); n > 0 {
@@ -368,7 +368,7 @@ func TestGlossarySave(t *testing.T) {
 	}}}
 	wiki := &fakeWiki{live: "{{SEO}}\nThe Archon Arcana text.\n[[Category:Glossary]]"}
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store,
+		Content: c, Rulings: store,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return wiki.live, nil

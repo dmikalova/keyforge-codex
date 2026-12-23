@@ -44,7 +44,7 @@ func cardsHandler(t *testing.T, store Rulings) (http.Handler, ed25519.PrivateKey
 	}})
 
 	return New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store, Cards: staticCards{snap},
+		Content: c, Rulings: store, Cards: staticCards{snap},
 		Auth:        client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		LoginSecret: "login-key", DiscordUsers: fakeDiscordUsers{
 			noDiscord + "u1": {ID: "u1", Roles: client.Roles},

@@ -12,9 +12,7 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
-	"path"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 
@@ -23,7 +21,7 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 )
 
-//go:embed rulebook.md errata.md quick.md reference.md guide/*.md
+//go:embed rulebook.md errata.md quick.md
 var files embed.FS
 
 // The kinds of glossary entry.
@@ -100,24 +98,10 @@ type EntryCard struct {
 	ID, Title, Image string
 }
 
-// Chapter is one chapter of the guide.
-type Chapter struct {
-	Slug    string
-	Number  int
-	Title   string
-	Summary string
-	// Description is the description of the page for search engines.
-	Description string
-	HTML        template.HTML
-}
-
 // Content is the parsed guide and glossary.
 type Content struct {
-	Chapters []Chapter
-	Entries  []Entry
-	// Reference is the one-page quick reference (reference.md).
-	Reference template.HTML
-	byID      map[string]int
+	Entries []Entry
+	byID    map[string]int
 }
 
 // Entry returns the glossary entry with id.
@@ -128,13 +112,6 @@ func (c *Content) Entry(id string) (Entry, bool) {
 	}
 
 	return c.Entries[i], true
-}
-
-// Chapter returns the guide chapter with slug.
-func (c *Content) Chapter(slug string) (int, bool) {
-	i := slices.IndexFunc(c.Chapters, func(ch Chapter) bool { return ch.Slug == slug })
-
-	return i, i >= 0
 }
 
 // Load parses the embedded content.
@@ -193,24 +170,6 @@ func Load() (*Content, error) {
 			HTML:    h,
 			Text:    plain(body),
 		})
-	}
-
-	chapters, err := loadChapters()
-	if err != nil {
-		return nil, err
-	}
-
-	c.Chapters = chapters
-
-	ref, err := fs.ReadFile(files, "reference.md")
-	if err != nil {
-		return nil, err
-	}
-
-	// The page writes the "# " title itself.
-	_, body, _ := strings.Cut(string(ref), "\n")
-	if c.Reference, err = render(body); err != nil {
-		return nil, fmt.Errorf("render reference.md: %w", err)
 	}
 
 	return c, nil
@@ -422,7 +381,7 @@ func cleanBody(b string) string {
 			return "](" + to + ")"
 		}
 
-		return "](/glossary#" + id + ")"
+		return "](/#" + id + ")"
 	})
 
 	// The entry title is the page's heading, so the body's headings go one
@@ -438,12 +397,15 @@ func cleanBody(b string) string {
 }
 
 // guideAnchors send rulebook links to the rules outside the glossary to the
-// guide chapter that covers them.
+// chapter of the learn guide that covers them.
 var guideAnchors = map[string]string{
-	"game-setup":    "/learn/setup",
-	"turn-sequence": "/learn/your-turn",
-	"card-anatomy":  "/learn/cards",
+	"game-setup":    learnOrigin + "/learn/setup",
+	"turn-sequence": learnOrigin + "/learn/your-turn",
+	"card-anatomy":  learnOrigin + "/learn/cards",
 }
+
+// learnOrigin is the host of the learn-to-play guide.
+const learnOrigin = "https://learn.keyforge.cards"
 
 // related is a "Related Topics:" line.
 var related = regexp.MustCompile(`(?m)^\**Related Topics?:?\**:?\s*(.*)$`)
@@ -582,65 +544,6 @@ func plain(src string) string {
 	s = mdMarks.ReplaceAllString(s, " ")
 
 	return strings.TrimSpace(mdSpaces.ReplaceAllString(s, " "))
-}
-
-// loadChapters reads the guide chapters. A chapter file is named
-// NN-slug.md. Its first line is "# Title". Its second paragraph, after a
-// "> " marker, is the summary: the home page and the chapter show it, and it
-// is the description of the page for search engines.
-func loadChapters() ([]Chapter, error) {
-	names, err := fs.Glob(files, "guide/*.md")
-	if err != nil {
-		return nil, err
-	}
-
-	slices.Sort(names)
-
-	out := make([]Chapter, 0, len(names))
-
-	for i, name := range names {
-		b, err := fs.ReadFile(files, name)
-		if err != nil {
-			return nil, err
-		}
-
-		base := strings.TrimSuffix(path.Base(name), ".md")
-
-		_, s, ok := strings.Cut(base, "-")
-		if !ok {
-			return nil, fmt.Errorf("%s: the name is not NN-slug.md", name)
-		}
-
-		title, rest, ok := strings.Cut(string(b), "\n")
-		if !ok || !strings.HasPrefix(title, "# ") {
-			return nil, fmt.Errorf("%s: the first line is not a # title", name)
-		}
-
-		rest = strings.TrimSpace(rest)
-
-		summary, rest, _ := strings.Cut(rest, "\n\n")
-		if !strings.HasPrefix(summary, "> ") {
-			return nil, fmt.Errorf("%s: the second paragraph is not a > summary", name)
-		}
-
-		summary = strings.Join(strings.Fields(strings.ReplaceAll(summary, "\n> ", " ")[2:]), " ")
-
-		h, err := render(rest)
-		if err != nil {
-			return nil, fmt.Errorf("render %s: %w", name, err)
-		}
-
-		out = append(out, Chapter{
-			Slug:        s,
-			Number:      i + 1,
-			Title:       strings.TrimPrefix(title, "# "),
-			Summary:     summary,
-			Description: summary,
-			HTML:        h,
-		})
-	}
-
-	return out, nil
 }
 
 // rulebookImages replace the images of the PDF conversion with live

@@ -7,25 +7,17 @@ import (
 )
 
 func TestCodexFrame(t *testing.T) {
-	if got := siteFor(PageView{Codex: true}).Name; got != "Codex" {
-		t.Errorf("Codex site name = %q", got)
+	if got := siteFor(PageView{}).Name; got != "Codex" {
+		t.Errorf("site name = %q", got)
 	}
 
-	if got := siteFor(PageView{}).Name; got != "Learn" {
-		t.Errorf("learn site name = %q", got)
+	if f := frame(PageView{}); f.Middle != nil || len(f.Actions) != 0 {
+		t.Error("a Codex page has header links")
 	}
 
-	if f := frame(PageView{Codex: true}); f.Middle != nil || len(f.Actions) != 0 {
-		t.Error("a Codex page has the learn header")
-	}
-
-	if f := frame(PageView{Codex: true, Section: "glossary"}); f.Middle != nil ||
+	if f := frame(PageView{Section: "glossary"}); f.Middle != nil ||
 		len(f.Actions) != 1 || f.Actions[0].Href != OverviewPath {
 		t.Error("the Codex glossary header is not the Manage button alone")
-	}
-
-	if rulingsAction.Label != RulingsManager || rulingsAction.Href != CodexOrigin+OverviewPath {
-		t.Errorf("menu item = %q %q", rulingsAction.Label, rulingsAction.Href)
 	}
 }
 

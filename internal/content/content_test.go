@@ -26,19 +26,6 @@ func TestLoad(t *testing.T) {
 		}
 	}
 
-	if len(c.Chapters) < 5 {
-		t.Errorf("chapters = %d", len(c.Chapters))
-	}
-
-	// The summary is the search engine description too: one full sentence of
-	// a length that search results show.
-	for _, ch := range c.Chapters {
-		if n := len([]rune(ch.Summary)); n < 80 || n > 170 || ch.Description != ch.Summary ||
-			strings.Contains(ch.Summary, "> ") {
-			t.Errorf("chapter %s summary (%d characters) = %q", ch.Slug, n, ch.Summary)
-		}
-	}
-
 	for _, id := range []string{"æmber", "elusive", "taunt", "fight", "splash-attack-x", "timing-chart"} {
 		if _, ok := c.Entry(id); !ok {
 			t.Errorf("no entry %q", id)
@@ -80,7 +67,7 @@ func TestCleanBody(t *testing.T) {
 	got := cleanBody(
 		"I play Mimicry 328 and see [Bonus Icons](#bonus-icons) or [setup](#game-setup).\n## Sub",
 	)
-	for _, want := range []string{"I play Mimicry and", "](/glossary#bonus-icons)", "](/learn/setup)", "### Sub"} {
+	for _, want := range []string{"I play Mimicry and", "](/#bonus-icons)", "](https://learn.keyforge.cards/learn/setup)", "### Sub"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("cleanBody = %q, missing %q", got, want)
 		}

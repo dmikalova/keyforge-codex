@@ -40,7 +40,7 @@ func accountDataHandler(t *testing.T) (http.Handler, *[]string, *idtokentest.Iss
 	follows := &[]string{adaID}
 
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: fakeRulings{follows: follows},
+		Content: c, Rulings: fakeRulings{follows: follows},
 		AccountData: v,
 	}).Handler()
 
@@ -141,7 +141,7 @@ func TestAccountDataOff(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := New(Options{Content: c, PreviewImages: blankImage, Rulings: fakeRulings{}}).Handler()
+	h := New(Options{Content: c, Rulings: fakeRulings{}}).Handler()
 	r := httptest.NewRequest(http.MethodDelete, "/internal/users/"+adaID, nil)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)

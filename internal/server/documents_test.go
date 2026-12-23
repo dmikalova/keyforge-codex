@@ -97,7 +97,7 @@ func docHandler(t *testing.T, f fakeDocs) (*Server, http.Handler, ed25519.Privat
 	}
 
 	s := New(Options{
-		Content: c, PreviewImages: blankImage, Documents: f,
+		Content: c, Documents: f,
 		Auth: client.New(client.Config{Keys: client.StaticKeys{"k1": pub}}),
 		AASource: func(context.Context, rulings.AAPage) (string, error) {
 			return "", errAAMissing
@@ -145,7 +145,7 @@ func TestDocumentPages(t *testing.T) {
 		t.Errorf("unknown share key: %d", rec.Code)
 	}
 
-	rec = getAs(h, "/glossary", "")
+	rec = getAs(h, "/", "")
 	if !bytes.Contains(
 		rec.Body.Bytes(),
 		[]byte(`id="comprehensive-timing-chart-4--play-a-card-p"`),

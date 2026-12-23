@@ -19,7 +19,6 @@ import (
 	"github.com/dmikalova/keyforge-codex/internal/cards"
 	"github.com/dmikalova/keyforge-codex/internal/content"
 	"github.com/dmikalova/keyforge-codex/internal/feed"
-	"github.com/dmikalova/keyforge-codex/internal/groups"
 	"github.com/dmikalova/keyforge-codex/internal/rulings"
 	"github.com/dmikalova/keyforge-codex/internal/server"
 )
@@ -85,25 +84,6 @@ func run() error {
 
 	go loader.Run(ctx)
 
-	// The group finder reads the groups file of keyforge-data, or
-	// GROUPS_URL (a URL or a local file). A failed first load shows the
-	// empty list until a later load works.
-	groupsURL := os.Getenv("GROUPS_URL")
-	if groupsURL == "" {
-		groupsURL = groups.DefaultURL
-	}
-
-	groupList := groups.NewLoader(groupsURL, log)
-
-	loadCtx, cancelLoad = context.WithTimeout(ctx, datasetTimeout)
-	if err := groupList.Refresh(loadCtx); err != nil {
-		log.Warn("first load of the groups", "error", err)
-	}
-
-	cancelLoad()
-
-	go groupList.Run(ctx)
-
 	// The rulings review reads Postgres. Without a database URL the review
 	// answers 503 and the rest of the site works.
 	var (
@@ -154,7 +134,6 @@ func run() error {
 		Content:     c,
 		Cards:       loader,
 		Feedback:    server.Feedback(webhook, log),
-		Groups:      groupList,
 		Rulings:     store,
 		Documents:   docs,
 		AAWiki:      server.NewAAWiki(sec.AAUser, sec.AAPassword),
@@ -162,7 +141,6 @@ func run() error {
 		BotSecret:   sec.BotSecret,
 		LoginSecret: sec.LoginSecret,
 		AccountData: server.AccountDataVerifier(accountDataCallers()),
-		Submissions: server.Submissions(webhook, log),
 		Logger:      log,
 	})
 
@@ -183,7 +161,7 @@ func run() error {
 	errs := make(chan error, 1)
 
 	go func() {
-		log.Info("listening", "port", port, "entries", len(c.Entries), "chapters", len(c.Chapters))
+		log.Info("listening", "port", port, "entries", len(c.Entries))
 
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errs <- err

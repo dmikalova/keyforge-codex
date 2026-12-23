@@ -1,7 +1,7 @@
 # Rulings feed
 
-Learn publishes the published rulings as one JSON file in the public bucket.
-The other keyforge.cards sites read this file. They do not call learn.
+Codex publishes the published rulings as one JSON file in the public bucket.
+The other keyforge.cards sites read this file. They do not call Codex.
 
 ## Address
 
@@ -10,16 +10,16 @@ The other keyforge.cards sites read this file. They do not call learn.
 The bucket allows GET from all origins (CORS), so a page can read the file
 directly. The cache time is 5 minutes.
 
-## When learn writes the file
+## When Codex writes the file
 
-Learn writes the file when the published rulings change:
+Codex writes the file when the published rulings change:
 
 - At the start of an instance.
 - After a verdict or an import, which can publish or end a ruling.
 - Every 10 minutes, for changes from another instance or from
   `cmd/rulings-import`.
 
-Learn writes the file only if the rulings changed. Set `RULINGS_FEED_BUCKET`
+Codex writes the file only if the rulings changed. Set `RULINGS_FEED_BUCKET`
 to turn the feed on. Without it, as in local work, the feed is off.
 
 ## Which rulings it holds

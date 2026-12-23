@@ -11,13 +11,12 @@ import (
 var codexScript = regexp.MustCompile(`<script[^>]+src="[^"]*/js/codex\.js[?"]`)
 
 // TestCodexScript checks that the Codex pages load codex.js, the manager
-// scripts, and that the guide pages do not.
+// scripts, and learn.js.
 func TestCodexScript(t *testing.T) {
 	h := newHandler(t, nil)
 
 	for path, want := range map[string]bool{
-		"https://codex.keyforge.cards/":            true,
-		"https://learn.keyforge.cards/learn/setup": false,
+		"https://codex.keyforge.cards/": true,
 	} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, http.NoBody))

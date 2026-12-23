@@ -25,17 +25,14 @@ func TestCanonical(t *testing.T) {
 	h := newHandler(t, nil)
 
 	cases := []struct{ path, want string }{
-		{"/", "https://learn.keyforge.cards/"},
-		{"/?utm_source=x", "https://learn.keyforge.cards/"},
-		{"/learn/setup", "https://learn.keyforge.cards/learn/setup"},
-		{"/learn/setup?utm_source=x&fbclid=y", "https://learn.keyforge.cards/learn/setup"},
-		{"/glossary", "https://codex.keyforge.cards/"},
-		{"/glossary?q=taunt&utm_source=x", "https://codex.keyforge.cards/"},
+		{"/", "https://codex.keyforge.cards/"},
+		{"/?utm_source=x", "https://codex.keyforge.cards/"},
+		{"/?q=taunt&utm_source=x&fbclid=y", "https://codex.keyforge.cards/"},
 	}
 
 	for _, c := range cases {
 		req := httptest.NewRequest(http.MethodGet, c.path, http.NoBody)
-		req.Host = "keyforge-learn-abc123-uc.a.run.app"
+		req.Host = "keyforge-codex-abc123-uc.a.run.app"
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -58,7 +55,7 @@ func TestCanonical(t *testing.T) {
 func TestNotFoundHasNoCanonical(t *testing.T) {
 	h := newHandler(t, nil)
 
-	for _, p := range []string{"/nope", "/learn/nope"} {
+	for _, p := range []string{"/nope", "/manage-nope"} {
 		code, body := get(t, h, p)
 		if code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", p, code)
@@ -70,8 +67,8 @@ func TestNotFoundHasNoCanonical(t *testing.T) {
 	}
 }
 
-// TestSitemap checks that the sitemap is XML with the home page, each
-// chapter and the other learn pages. The glossary is on Codex.
+// TestSitemap checks that the sitemap is XML with the glossary at the root.
+// The document pages need the database.
 func TestSitemap(t *testing.T) {
 	rec := httptest.NewRecorder()
 	newHandler(
@@ -108,33 +105,28 @@ func TestSitemap(t *testing.T) {
 		}
 	}
 
-	want := []string{
-		"https://learn.keyforge.cards/",
-		"https://learn.keyforge.cards/learn/the-goal",
-		"https://learn.keyforge.cards/learn/setup",
-		"https://learn.keyforge.cards/learn/your-turn",
-		"https://learn.keyforge.cards/learn/cards",
-		"https://learn.keyforge.cards/learn/using-cards",
-		"https://learn.keyforge.cards/learn/aember",
-		"https://learn.keyforge.cards/learn/first-game",
-		"https://learn.keyforge.cards/local",
-		"https://learn.keyforge.cards/reference",
-	}
+	want := []string{"https://codex.keyforge.cards/"}
 
 	if !slices.Equal(got, want) {
 		t.Errorf("sitemap URLs = %v, want %v", got, want)
 	}
 }
 
-// TestRobotsSitemap checks that robots.txt names the sitemap.
+// TestRobotsSitemap checks that robots.txt names the sitemap and blocks the
+// manager.
 func TestRobotsSitemap(t *testing.T) {
 	code, body := get(t, newHandler(t, nil), "/robots.txt")
 	if code != http.StatusOK {
 		t.Fatalf("GET /robots.txt = %d", code)
 	}
 
-	if !strings.Contains(body, "\nSitemap: https://learn.keyforge.cards/sitemap.xml\n") {
-		t.Errorf("robots.txt has no Sitemap line:\n%s", body)
+	for _, want := range []string{
+		"\nSitemap: https://codex.keyforge.cards/sitemap.xml\n",
+		"\nDisallow: /manage\n",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("robots.txt has no %q:\n%s", want, body)
+		}
 	}
 }
 
@@ -151,7 +143,7 @@ func TestDescriptions(t *testing.T) {
 	seen := map[string]string{}
 
 	for _, u := range sitemapLocs(t, h) {
-		p := strings.TrimPrefix(u, "https://learn.keyforge.cards")
+		p := strings.TrimPrefix(u, "https://codex.keyforge.cards")
 		_, body := get(t, h, p)
 
 		m := descRe.FindStringSubmatch(body)
@@ -171,48 +163,6 @@ func TestDescriptions(t *testing.T) {
 		}
 
 		seen[d] = p
-	}
-}
-
-// TestBreadcrumbs checks the BreadcrumbList of a chapter: the home page,
-// then the chapter, with canonical URLs. Other pages have none.
-func TestBreadcrumbs(t *testing.T) {
-	h := newHandler(t, nil)
-	_, body := get(t, h, "/learn/setup")
-
-	m := ldRe.FindStringSubmatch(body)
-	if m == nil {
-		t.Fatal("GET /learn/setup has no JSON-LD")
-	}
-
-	var ld struct {
-		Type  string `json:"@type"`
-		Items []struct {
-			Position int    `json:"position"`
-			Name     string `json:"name"`
-			Item     string `json:"item"`
-		} `json:"itemListElement"`
-	}
-
-	if err := json.Unmarshal([]byte(m[1]), &ld); err != nil {
-		t.Fatalf("parse JSON-LD: %v", err)
-	}
-
-	if ld.Type != "BreadcrumbList" || len(ld.Items) != 2 ||
-		ld.Items[0].Item != "https://learn.keyforge.cards/" ||
-		ld.Items[1].Name != "Set up" || ld.Items[1].Position != 2 ||
-		ld.Items[1].Item != "https://learn.keyforge.cards/learn/setup" {
-		t.Errorf("breadcrumbs = %+v", ld)
-	}
-
-	// Every learn page under the home page has breadcrumbs. The home page
-	// and the glossary, which is on Codex, have none.
-	for p, want := range map[string]bool{
-		"/": false, "/glossary": false, "/reference": true, "/local": true,
-	} {
-		if _, body := get(t, h, p); strings.Contains(body, "BreadcrumbList") != want {
-			t.Errorf("GET %s: breadcrumbs %v, want %v", p, !want, want)
-		}
 	}
 }
 
@@ -240,14 +190,16 @@ func sitemapLocs(t *testing.T, h http.Handler) []string {
 	return out
 }
 
-// TestHomeWebSite checks that the home page has a WebSite with the glossary
-// search as its SearchAction.
-func TestHomeWebSite(t *testing.T) {
+// TestCodexWebSite checks that the Codex root has a WebSite with the
+// glossary search as its SearchAction.
+func TestCodexWebSite(t *testing.T) {
 	_, body := get(t, newHandler(t, nil), "/")
+
 	m := ldRe.FindStringSubmatch(body)
 	if m == nil {
 		t.Fatal("GET / has no JSON-LD")
 	}
+
 	var ld struct {
 		Type   string `json:"@type"`
 		URL    string `json:"url"`
@@ -255,10 +207,12 @@ func TestHomeWebSite(t *testing.T) {
 			Target string `json:"target"`
 		} `json:"potentialAction"`
 	}
+
 	if err := json.Unmarshal([]byte(m[1]), &ld); err != nil {
 		t.Fatalf("parse JSON-LD: %v", err)
 	}
-	if ld.Type != "WebSite" || ld.URL != "https://learn.keyforge.cards/" ||
+
+	if ld.Type != "WebSite" || ld.URL != "https://codex.keyforge.cards/" ||
 		ld.Action.Target != "https://codex.keyforge.cards/?q={search_term_string}" {
 		t.Errorf("JSON-LD = %+v", ld)
 	}

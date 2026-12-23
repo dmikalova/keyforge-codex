@@ -18,46 +18,6 @@ templ page(v PageView) {
 	}
 }
 
-// headerNav is the middle of the learn header: the Guide, Glossary and
-// Groups links and the rules search. The search sends the words to the
-// glossary on Codex. The / key goes to it (data-mk-search).
-templ headerNav(v PageView) {
-	<div class="hnav">
-		<nav class="sections" aria-label="Site">
-			<a href="/learn/the-goal" class={ templ.KV("on", v.Section == "learn") } aria-current={ ariaCurrent(v.Section == "learn") }>Guide</a>
-			<a href="/glossary" class={ templ.KV("on", v.Section == "glossary") } aria-current={ ariaCurrent(v.Section == "glossary") }>Glossary</a>
-			<a href="/local" class={ "wide-only", templ.KV("on", v.Section == "local") } aria-current={ ariaCurrent(v.Section == "local") }>Groups</a>
-		</nav>
-		<form class="rules-search" action="/glossary" method="get" role="search">
-			@icons.Search(icons.Size(18))
-			<input
-				name="q"
-				type="search"
-				placeholder="Search the rules…"
-				aria-label="Search the rules"
-				autocomplete="off"
-				enterkeyhint="search"
-				data-mk-search
-			/>
-		</form>
-	</div>
-}
-
-// aboutText is the first part of the About dialog: what the site is, and
-// the source of the rules.
-templ aboutText() {
-	<p>
-		Learn KeyForge teaches a new player enough to play a first game with a
-		friend, in seven short chapters. The glossary has every entry of the
-		KeyForge Master Rulebook, the FAQ, the card FAQ and the timing chart,
-		with quick answers to the questions that new players ask most.
-	</p>
-	<p>
-		The rules come from the <a href="https://keyforging.com" rel="noopener">KeyForge Master Rulebook</a>.
-		If this site and the rulebook disagree, the rulebook wins.
-	</p>
-}
-
 // codexAboutText is the first part of the About dialog of Codex: what the
 // gallery holds and each kind of record.
 templ codexAboutText() {

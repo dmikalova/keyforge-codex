@@ -97,7 +97,7 @@ func TestBotVerdict(t *testing.T) {
 		"d-none":   {ID: "u-n", Name: "Player"},
 	}
 	h := New(Options{
-		Content: c, PreviewImages: blankImage, Rulings: store, BotSecret: "s3cret",
+		Content: c, Rulings: store, BotSecret: "s3cret",
 		LoginSecret: "login-key", DiscordUsers: users,
 	}).Handler()
 
@@ -166,7 +166,7 @@ func TestBotVerdict(t *testing.T) {
 		t.Errorf("retracts %q", edits)
 	}
 
-	off := New(Options{Content: c, PreviewImages: blankImage, Rulings: store, BotSecret: "s3cret",
+	off := New(Options{Content: c, Rulings: store, BotSecret: "s3cret",
 		DiscordUsers: users}).Handler()
 
 	r := httptest.NewRequest(http.MethodPost, VerdictPath,

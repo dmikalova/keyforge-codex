@@ -452,7 +452,7 @@ func rulingLinks(doc ast.Node) {
 	_ = ast.Walk(doc, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
 		if l, ok := c.(*ast.Link); ok && entering {
 			if title, ok := rulings.RulingTitle(string(l.Destination)); ok {
-				l.Destination = []byte("/glossary#" + slug(title))
+				l.Destination = []byte("/#" + slug(title))
 			}
 		}
 

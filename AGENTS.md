@@ -1,10 +1,8 @@
 # keyforge-codex
 
-The split from keyforge-learn is in progress (Notion, "Split Codex into
-keyforge-codex"). This repository starts as a copy of keyforge-learn with
-the Codex names: the module, the command, the schema `keyforge_codex` and
-the env names `CODEX_BOT_SECRET` and `CODEX_DATABASE_URL`. After the
-cutover, remove the guide code here.
+Codex: the KeyForge rules search at the root of `codex.keyforge.cards` and
+the rulings manager under `/manage`. The learn-to-play guide is in
+keyforge-learn.
 
 Conventions for this repository. The open work is in Notion, on the
 "Projects / KeyForge" page. Record new open work there, not in a file in this
@@ -17,7 +15,7 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 `mage templ`.
 
 Run `mage ui:check` before you push a change to a page, the CSS,
-`learn.js` or `codex.js`. It starts the site and checks each page in
+`learn.js` (the glossary search) or `codex.js`. It starts the site and checks each page in
 headless Chrome at a desk width and a phone width (390 px), in dark and light mode. It needs
 Chrome, so it is not part of `ci:check`. Look at the screenshots in `tmp/ui`.
 
@@ -36,7 +34,7 @@ stub in `accountStubs` for a new live URL of a page.
 | `cmd/rulings-import`    | The import of the Archon Arcana rulings into Postgres     |
 | `cmd/ruling-overwrite`  | New text for the drafts that no person edited or reviewed |
 | `cmd/commentary-titles` | The rule as the glossary title of a general commentary    |
-| `internal/content`      | The guide chapters, the rulebook, the glossary, reference |
+| `internal/content`      | The rulebook, the glossary and the document rendering     |
 | `internal/cards`        | The card dataset loader, for the card images              |
 | `internal/rulings`      | The rulings: the AA import, the card match and the store  |
 | `internal/server`       | The routes                                                |
@@ -54,18 +52,16 @@ stub in `accountStubs` for a new live URL of a page.
   It gives no verdict. Only an admin saves to Archon Arcana
   (`canSaveRulings`). An admin or `codex-editor-timing` saves a document
   export (`canSaveDoc`).
-- **Codex is a second host of this service.** The root of
-  `codex.keyforge.cards` is the public glossary. The rulings manager is
-  under `/manage`: the overview is `/manage`, and the list of all rulings
-  is `/manage/all`. `/manage/settings` has the Discord posts, and for an
-  admin the Discord servers and the role members. `learn.keyforge.cards`
-  serves the guide and the public chart page.
-- **Keep each path on its host.** `internal/server/codex.go` sends each path
-  to its host. The old addresses redirect: learn `/glossary` goes to the
-  Codex root, the Codex paths from before `/manage` (`/review/x`) go under
-  `/manage`, and `/rulings/...` goes to Codex. Codex `robots.txt` blocks
-  only `/manage`. The Manage button of the Codex header shows only to a
-  reader with a Codex role. For local work, open `codex.localhost`.
+- **The root is the public glossary.** The rulings manager is under
+  `/manage`: the overview is `/manage`, and the list of all rulings is
+  `/manage/all`. `/manage/settings` has the Discord posts, and for an admin
+  the Discord servers and the role members. The document pages, such as
+  `/comprehensive-timing-chart`, are public.
+- **Redirect the old addresses.** `internal/server/codex.go` does it:
+  `/glossary` goes to the root, the Codex paths from before `/manage`
+  (`/review/x`) and `/rulings/...` go under `/manage`, and the guide paths
+  go to learn.keyforge.cards. `robots.txt` blocks `/manage`. The Manage
+  button of the header shows only to a reader with a Codex role.
 - **The Codex side navigation is the same on every manager page.**
   `codexSideNav` builds it, and each page names only its current link.
   Show each link that the reader's roles may open. Do not add a link that
@@ -168,7 +164,7 @@ stub in `accountStubs` for a new live URL of a page.
   to the original. An empty question or answer of the duplicate keeps the
   one of the original. The question, the answer, the cards and the
   sources merge when their checkboxes are on, which they are by default.
-- **A document is edited as one text on learn.** The Comprehensive Timing
+- **A document is edited as one text on Codex.** The Comprehensive Timing
   Chart (`rulings.DocTimingChart`) is Markdown in `document_revisions`, with
   the decisions in `document_decisions`. Learn is its source of truth:
   Archon Arcana gets the export of `/documents/comprehensive-timing-chart/export` on Codex.
@@ -189,12 +185,10 @@ stub in `accountStubs` for a new live URL of a page.
   bot account.
 - **Keep the FAQ of the master rulebook word for word.** A ruling with the
   authority `mbr` gets no wording change.
-- **Publish the rulings for the other sites as one JSON file.** Learn writes
+- **Publish the rulings for the other sites as one JSON file.** Codex writes
   it to the public bucket. See [docs/rulings-feed.md](docs/rulings-feed.md)
   for the format and the rules for readers.
 
-- **The guide is for a new player.** Keep a chapter short. Explain a word
-  the first time it is used. Link to the glossary for detail.
 - **Do not edit `rulebook.md`.** It is a copy of the vex conversion. Fix
   conversion leftovers in `cleanBody` in `internal/content`.
 - **Images come from keyforge-data.** Use a `<kf-*>` tag for a card, icon or
@@ -210,11 +204,7 @@ stub in `accountStubs` for a new live URL of a page.
   them from `kfui.NewSite`. Change the house themes in keyforge-ui, and the
   components in mklv-ui.
 - **Use theme roles for colors.** The CSS uses roles such as
-  `var(--surface)`, so each theme works in dark and light mode. Only the
-  felt of the play scenes has fixed colors, as a picture.
-- **Each chapter has a description.** Its third paragraph is
-  `<!-- description: ... -->`, with 120 to 160 characters. A test checks the
-  length.
+  `var(--surface)`, so each theme works in dark and light mode.
 - **The Discord webhook URL is a credential.** It never appears in a log or
   an error.
 
@@ -225,12 +215,11 @@ stub in `accountStubs` for a new live URL of a page.
   leak. The canonical URL has no query, because no parameter picks the page
   content. The `og:url` has the same value. An error page has no canonical
   URL.
-- **`/sitemap.xml` lists the indexed pages.** These are `/`, each guide
-  chapter, `/glossary`, `/local`, `/reference`, and each document page when
-  the database is on. A glossary entry is an
+- **`/sitemap.xml` lists the indexed pages.** These are `/` and each
+  document page when the database is on. A glossary entry is an
   anchor, not a page. The content has no dates, so the sitemap has no `lastmod`. Add a new page
   route to `sitemapURLs` in `internal/server`.
-- **A chapter has BreadcrumbList JSON-LD.** `web.Breadcrumbs` writes it in
-  `Page.Head`.
+- **The root has WebSite JSON-LD.** `web.CodexJSONLD` gives the glossary
+  search as its SearchAction.
 - **`robots.txt` comes from mklv-ui `robots`.** It adds the `Sitemap` line.
   Change the shared policy in mklv-ui, not here.

@@ -9,7 +9,7 @@ tool github.com/a-h/templ/cmd/templ
 require (
 	github.com/a-h/templ v0.3.1118
 	github.com/dmikalova/keyforge-data v1.184.1
-	github.com/dmikalova/keyforge-ui v0.100.2
+	github.com/dmikalova/keyforge-ui v0.100.4
 	github.com/dmikalova/login v1.57.1
 	github.com/dmikalova/mklv-ui v0.89.0
 	github.com/dmikalova/project-standards v1.51.0
@@ -26,10 +26,8 @@ require (
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect
 	github.com/cli/browser v1.3.0 // indirect
 	github.com/coreos/go-oidc/v3 v3.22.0 // indirect
-	github.com/ebitengine/purego v0.10.1 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
-	github.com/gen2brain/webp v0.6.4 // indirect
 	github.com/go-jose/go-jose/v4 v4.1.9 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
@@ -41,7 +39,6 @@ require (
 	github.com/quasilyte/go-ruleguard/rules v0.0.0-20250925135901-53ee6ef0c75c // indirect
 	github.com/quasilyte/uber-rules v0.0.0-20211221122301-454b255c313b // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/image v0.48.0 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
