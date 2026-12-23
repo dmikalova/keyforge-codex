@@ -145,7 +145,7 @@ func (c *checker) aboutDialog() {
 		`[...document.querySelectorAll('#mk-about a')].find(a => a.textContent.trim() === 'Source code')?.href || ''`,
 	)
 	c.expect("the source link is the keyforge-learn repository",
-		src == "https://github.com/dmikalova/keyforge-codex", src)
+		src == "https://github.com/dmikalova/keyforge-learn", src)
 
 	links := c.eval(
 		`[...document.querySelectorAll('#mk-about a')].filter(a => ['https://keyforge.cards/privacy', 'https://keyforge.cards/terms'].includes(a.href)).map(a => a.textContent.trim()).join('|')`,
