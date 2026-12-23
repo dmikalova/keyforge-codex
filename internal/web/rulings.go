@@ -1153,7 +1153,7 @@ func (r RulingItem) ApprovalText() string {
 
 // CardNamesPath is the path of the card page names (CardPageName), one on
 // each line, for the cards field of the ruling forms.
-const CardNamesPath = "/api/card-names"
+const CardNamesPath = "/api/card-names.txt"
 
 // CardChips is the cards field of the ruling forms: a chip for each card
 // page name, with a fuzzy match and the card view on a hover. id is the id
