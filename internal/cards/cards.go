@@ -242,11 +242,36 @@ func (s *Snapshot) Titles() map[string]string {
 }
 
 // IDsByTitle returns the sorted IDs of the cards with a title, case
-// ignored. A title can name a card in more than one house.
+// ignored. A title can name a card in more than one house. It reads the
+// Archon Arcana page form too: "Title (Evil Twin)" names the evil twin, and
+// the title alone names the card that is not one.
 func (s *Snapshot) IDsByTitle(title string) []string {
 	if s == nil {
 		return nil
 	}
 
-	return slices.Clone(s.byTitle[strings.ToLower(strings.TrimSpace(title))])
+	t := strings.ToLower(strings.TrimSpace(title))
+	if base, ok := strings.CutSuffix(t, evilTwinMark); ok {
+		return twinVariant(s.byTitle[strings.TrimSpace(base)], true)
+	}
+
+	return twinVariant(s.byTitle[t], false)
+}
+
+// evilTwinMark follows the title of an evil twin in its page name, in lower
+// case.
+const evilTwinMark = " (evil twin)"
+
+// twinVariant keeps the IDs of the evil twins, or of the other cards. A
+// plain title keeps the evil twins if no other card has it.
+func twinVariant(ids []string, evil bool) []string {
+	out := slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
+		return strings.HasSuffix(id, "-eviltwin") != evil
+	})
+
+	if len(out) == 0 && !evil {
+		return slices.Clone(ids)
+	}
+
+	return out
 }

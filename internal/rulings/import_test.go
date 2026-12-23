@@ -109,6 +109,13 @@ func TestMatcherVariantsAndLinks(t *testing.T) {
 		want []string
 	}{
 		{RuleData{Pages: "•Old Egad (Evil Twin)•"}, []string{"oldegad-logos-eviltwin"}},
+		{RuleData{Pages: "•Old Egad•"}, []string{"oldegad-logos"}},
+		{RuleData{Text: "Old Egad (Evil Twin) is destroyed."}, []string{"oldegad-logos-eviltwin"}},
+		{RuleData{Text: "Old Egad is destroyed."}, []string{"oldegad-logos"}},
+		{
+			RuleData{Text: "Old Egad and Old Egad (Evil Twin) fight."},
+			[]string{"oldegad-logos", "oldegad-logos-eviltwin"},
+		},
 		{RuleData{Pages: "•Anger (Redemption)•"}, []string{"anger-brobnar", "anger-untamed"}},
 		{
 			RuleData{Pages: "•Ward•", Text: "Play [[Bumpsy]] with [[Ward|a ward]]."},

@@ -306,15 +306,7 @@ func (m *Matcher) Cards(rd RuleData) []string {
 			}
 		}
 	default:
-		text := fold(rd.Text)
-
-		for _, t := range m.titles {
-			if len(t) >= minTitle && wholeWord(text, t) {
-				for _, id := range m.byTitle[t] {
-					set[id] = true
-				}
-			}
-		}
+		m.addText(set, fold(rd.Text))
 	}
 
 	out := make([]string, 0, len(set))
@@ -327,20 +319,43 @@ func (m *Matcher) Cards(rd RuleData) []string {
 	return out
 }
 
+// addText adds the cards whose title a folded text names as a whole word.
+// "Title (Evil Twin)" names the evil twin, and the title alone names the
+// other card.
+func (m *Matcher) addText(set map[string]bool, text string) {
+	for _, t := range m.titles {
+		if len(t) < minTitle {
+			continue
+		}
+
+		var ids []string
+
+		if wholeWord(text, t+evilTwinMark) {
+			ids = append(ids, TwinVariant(m.byTitle[t], true)...)
+		}
+
+		if wholeWord(strings.ReplaceAll(text, t+evilTwinMark, ""), t) {
+			ids = append(ids, TwinVariant(m.byTitle[t], false)...)
+		}
+
+		for _, id := range ids {
+			set[id] = true
+		}
+	}
+}
+
 // addName adds the cards of a page name. A name such as "Old Egad (Evil
 // Twin)" or "Master of the Grey (Redemption)" is the page of a variant: an
 // evil twin is the card with that flag, and another variant is the card.
 func (m *Matcher) addName(set map[string]bool, name string) {
-	ids := m.byTitle[fold(name)]
+	ids := TwinVariant(m.byTitle[fold(name)], false)
 
 	if len(ids) == 0 {
 		if i := strings.LastIndex(name, " ("); i > 0 && strings.HasSuffix(name, ")") {
 			ids = m.byTitle[fold(name[:i])]
 
 			if fold(name[i+2:len(name)-1]) == "evil twin" {
-				ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
-					return !strings.HasSuffix(id, "-eviltwin")
-				})
+				ids = TwinVariant(ids, true)
 			}
 		}
 	}
@@ -349,6 +364,28 @@ func (m *Matcher) addName(set map[string]bool, name string) {
 		set[id] = true
 	}
 }
+
+// TwinVariant keeps the IDs of the evil twins, or the IDs of the other
+// cards. A title names the card that is not an evil twin, and "(Evil Twin)"
+// names the evil twin. If no other card has the title, a plain title keeps
+// the evil twins.
+func TwinVariant(ids []string, evil bool) []string {
+	out := slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
+		return IsEvilTwin(id) != evil
+	})
+
+	if len(out) == 0 && !evil {
+		return slices.Clone(ids)
+	}
+
+	return out
+}
+
+// IsEvilTwin reports whether a card ID is the evil twin of a card.
+func IsEvilTwin(id string) bool { return strings.HasSuffix(id, "-eviltwin") }
+
+// evilTwinMark follows the title of an evil twin in a text, folded.
+const evilTwinMark = " (evil twin)"
 
 // fold lowercases a title and spells Æ as ae, as the wiki links sometimes do.
 func fold(s string) string {

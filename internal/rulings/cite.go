@@ -60,7 +60,7 @@ func ResolveRecords(wiki string, cite func(id string) (string, bool)) string {
 // CardPageName is the Archon Arcana page of a card: an evil twin has its
 // own page.
 func CardPageName(id, title string) string {
-	if strings.HasSuffix(id, "-eviltwin") {
+	if IsEvilTwin(id) {
 		return title + " (Evil Twin)"
 	}
 

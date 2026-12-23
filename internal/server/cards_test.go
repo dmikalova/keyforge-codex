@@ -109,7 +109,7 @@ func TestEditCards(t *testing.T) {
 
 	want := []string{
 		rulingID + " 1 Q?|New.| u1",
-		rulingID + " 1 Q?|New.| u1 cards=anger,drecker,drecker-eviltwin •Anger•Drecker•",
+		rulingID + " 1 Q?|New.| u1 cards=anger,drecker •Anger•Drecker•",
 	}
 	if !slices.Equal(edits, want) {
 		t.Errorf("edits = %q", edits)

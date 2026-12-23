@@ -141,7 +141,12 @@ func mentions(
 ) []Mention {
 	byTitle := map[string]string{}
 
-	for _, id := range m.Cards(rulings.RuleData{Text: c.Question + "\n" + c.Answer}) {
+	// A text names an evil twin by its plain title, such as a ruling of the
+	// evil twin page, so the cards of the ruling count too.
+	ids := m.Cards(rulings.RuleData{Text: c.Question + "\n" + c.Answer})
+	ids = append(ids, c.Cards...)
+
+	for _, id := range ids {
 		t := titles[id]
 		if t == "" || !strings.Contains(plain, t) {
 			continue
