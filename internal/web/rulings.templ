@@ -428,7 +428,7 @@ templ cardImages(cs []CardRef) {
 		<div class="ruling-card-images">
 			for _, c := range cs {
 				if v := c.View(); v.Gallery != "" {
-					<a href={ templ.SafeURL(v.Gallery) } title={ c.Title } { v.peekAttrs()... } data-mk-peek-open>
+					<a href={ templ.SafeURL(v.Gallery) } { v.peekAttrs()... } data-mk-peek-open>
 						<img src={ v.Image } alt={ c.Title } loading="lazy" width="120" height="168"/>
 					</a>
 				}
