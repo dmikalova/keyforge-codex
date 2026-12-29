@@ -149,6 +149,8 @@ type Store struct {
 	cache listCache
 	// set keeps the rulings that are not removed, for Unremoved.
 	set rulingSet
+	// docs keeps the documents of the current version.
+	docs docCache
 }
 
 // Open connects to Postgres. The transaction pooler does not keep prepared

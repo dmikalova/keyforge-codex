@@ -265,3 +265,55 @@ func TestRulingTitle(t *testing.T) {
 		t.Error("RulingTitle took a web link")
 	}
 }
+
+func TestDocumentIsKeptUntilAWrite(t *testing.T) {
+	s := docStore(t)
+	ctx := context.Background()
+	id := DocTimingChart
+
+	if _, err := s.SeedDocument(ctx, id, "# Chart\n\n## One\n\nText.\n"); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := s.Document(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A copy for the caller: a change to it does not reach the kept document.
+	first.Revisions[0].Body = "changed"
+	first.Revisions[0].Decisions[0].Verdict = "changed"
+
+	again, err := s.Document(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r := again.Revisions[0]; r.Body == "changed" || r.Decisions[0].Verdict == "changed" {
+		t.Fatalf("the kept document changed: %+v", r)
+	}
+
+	n, err := s.AddDocRevision(ctx, id,
+		DocChange{Body: "# Chart\n\n## One\n\nNew text.\n", Base: 1},
+		Reviewer{ID: "u-judge", Name: "judge"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	after, err := s.Document(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(after.Revisions) != n || len(after.Waiting(false)) != 1 {
+		t.Fatalf(
+			"after a write: %d revisions, %d waiting",
+			len(after.Revisions),
+			len(after.Waiting(false)),
+		)
+	}
+
+	if _, err := s.Document(ctx, "no-such-document"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown document: %v", err)
+	}
+}

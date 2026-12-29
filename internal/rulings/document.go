@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -249,9 +250,75 @@ type queryer interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// Document reads a document with all of its revisions and decisions.
+// docVersionQuery changes on each new revision or decision of a document.
+// The answer is one short row. A revision holds the whole document text, so
+// a read of the revisions on each check costs far more database egress.
+const docVersionQuery = `SELECT concat_ws('|',
+	(SELECT count(*) || ':' || coalesce(sum(xmin::text::bigint), 0)
+	 FROM keyforge_codex.document_revisions WHERE document = $1),
+	(SELECT count(*) || ':' || coalesce(sum(xmin::text::bigint), 0)
+	 FROM keyforge_codex.document_decisions WHERE document = $1))`
+
+// docCache keeps each document of one version in memory.
+type docCache struct {
+	mu   sync.Mutex
+	byID map[string]cachedDoc
+}
+
+type cachedDoc struct {
+	version string
+	doc     Document
+}
+
+// clone returns a copy that shares no slice with d.
+func (d Document) clone() Document {
+	d.Revisions = slices.Clone(d.Revisions)
+	for i := range d.Revisions {
+		d.Revisions[i].Decisions = slices.Clone(d.Revisions[i].Decisions)
+	}
+
+	return d
+}
+
+// Document reads a document with all of its revisions and decisions. It
+// reads them from the database only after a change. The caller gets its own
+// copy.
 func (s *Store) Document(ctx context.Context, id string) (Document, error) {
-	return loadDocument(ctx, s.db, id)
+	if _, ok := DocumentByID(id); !ok {
+		return Document{}, ErrNotFound
+	}
+
+	// Read the version before the document, so that a kept document never is
+	// older than its version.
+	var v string
+	if err := s.db.QueryRow(ctx, docVersionQuery, id).Scan(&v); err != nil {
+		return Document{}, fmt.Errorf("read the document version: %w", err)
+	}
+
+	c := &s.docs
+
+	c.mu.Lock()
+	got, ok := c.byID[id]
+	c.mu.Unlock()
+
+	if ok && got.version == v {
+		return got.doc.clone(), nil
+	}
+
+	d, err := loadDocument(ctx, s.db, id)
+	if err != nil {
+		return d, err
+	}
+
+	c.mu.Lock()
+	if c.byID == nil {
+		c.byID = map[string]cachedDoc{}
+	}
+
+	c.byID[id] = cachedDoc{version: v, doc: d.clone()}
+	c.mu.Unlock()
+
+	return d, nil
 }
 
 func loadDocument(ctx context.Context, q queryer, id string) (Document, error) {
