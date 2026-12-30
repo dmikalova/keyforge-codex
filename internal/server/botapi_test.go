@@ -537,3 +537,22 @@ func TestBotSources(t *testing.T) {
 		}
 	}
 }
+
+func TestBotSourceTitle(t *testing.T) {
+	on, store := botSetup(t)
+
+	// The source is only the address of the origin of the ruling, written
+	// another way: the item and the page give it the title of the origin.
+	store.list[0].Latest.AASource = "http://www.example.com/9/"
+	on.Rulings = store
+
+	got, _ := botCall(t, on, `{}`)
+
+	want := []BotSource{{
+		Text: "Bad Penny Press: Issue #9", URL: "http://www.example.com/9/",
+	}}
+	if len(got.Items) == 0 || !slices.Equal(got.Items[0].Sources, want) ||
+		got.Items[0].Source != "Bad Penny Press: Issue #9" {
+		t.Errorf("sources %+v", got.Items[0])
+	}
+}

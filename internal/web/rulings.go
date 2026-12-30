@@ -1173,6 +1173,8 @@ func NewRulingItem(r rulings.Ruling, names Names) RulingItem {
 		AnswerDiff: rulings.Diff(rulings.Plain(r.BaseAnswer), rulings.Plain(r.Latest.Answer)),
 	}
 
+	titleSources(it.Latest.Sources, r.Origin)
+
 	if names.Entry != nil {
 		if e := names.Entry(r.ID); e.ID != "" {
 			it.Latest.CodexURL = "/#" + e.ID
@@ -1759,4 +1761,43 @@ func matchCount(n int) string {
 	}
 
 	return itoa(n) + " records match."
+}
+
+// titleSources gives the title of the origin to each source that is only
+// the address of the origin: a source with no text, or whose text is the
+// address, such as a Bad Penny Press link. The address stays as its link.
+func titleSources(items []SourceItem, o rulings.Origin) {
+	if o.Title == "" || o.URL == "" {
+		return
+	}
+
+	for i := range items {
+		it := &items[i]
+
+		addr := cmp.Or(it.URL, it.Text)
+		if (it.Text != "" && it.Text != addr) || !sameAddress(addr, o.URL) {
+			continue
+		}
+
+		it.Text, it.URL = o.Title, addr
+	}
+}
+
+// sameAddress reports whether two http(s) addresses name the same page,
+// ignoring the scheme, "www." and a trailing slash.
+func sameAddress(a, b string) bool {
+	norm := func(s string) (string, bool) {
+		u, err := url.Parse(strings.TrimSpace(s))
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return "", false
+		}
+
+		return strings.TrimPrefix(strings.ToLower(u.Host), "www.") +
+			strings.TrimSuffix(u.EscapedPath(), "/") + "?" + u.RawQuery, true
+	}
+
+	na, ok := norm(a)
+	nb, ok2 := norm(b)
+
+	return ok && ok2 && na == nb
 }

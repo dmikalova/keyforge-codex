@@ -102,7 +102,9 @@ stub in `accountStubs` for a new live URL of a page.
   and an unchanged answer is a 304 with no body. The item text comes from
   the view models of the review page (`web.NewRulingItem`), so the posts say
   what the page says (`sources` has each source with its link, and `source`
-  and `source_url` stay for the bot of before). The bot has no verdict path: a verdict comes only
+  and `source_url` stay for the bot of before; a source that is only the
+  address of the record origin gets its title, `titleSources`). The bot has
+  no verdict path: a verdict comes only
   from the site, and Discord reactions count for nothing.
 - **The record page links to the Discord post.** The bot reports its posts,
   and `Store.SavePosts` keeps the newest thread of each server and ruling in
