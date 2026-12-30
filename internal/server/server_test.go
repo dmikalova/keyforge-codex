@@ -147,3 +147,34 @@ func TestImagesExist(t *testing.T) {
 		}
 	}
 }
+
+func TestPWAJoinsLandingPage(t *testing.T) {
+	h := newHandler(t, nil)
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(
+		rec,
+		httptest.NewRequest(http.MethodGet, "/.well-known/web-app-origin-association", http.NoBody),
+	)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("association status = %d, want 200", rec.Code)
+	}
+
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("association Content-Type = %q, want JSON", ct)
+	}
+
+	if c := rec.Header().Get("Set-Cookie"); c != "" {
+		t.Errorf("association sets a cookie: %q", c)
+	}
+
+	const want = `{"https://keyforge.cards/":{"scope":"/"}}`
+	if got := strings.TrimSpace(rec.Body.String()); got != want {
+		t.Errorf("association = %s, want %s", got, want)
+	}
+
+	if code, _ := get(t, h, "/manifest.webmanifest"); code != http.StatusNotFound {
+		t.Errorf("/manifest.webmanifest status = %d, want 404", code)
+	}
+}

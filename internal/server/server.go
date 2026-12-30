@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 
 	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/login/client"
 	"github.com/dmikalova/login/idtoken"
 	"github.com/dmikalova/mklv-ui/feedback"
@@ -190,6 +191,11 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("POST /api/feedback", func(w http.ResponseWriter, _ *http.Request) {
 			http.Error(w, "feedback is off", http.StatusServiceUnavailable)
 		})
+	}
+
+	// The landing page serves the one manifest. This opts the site into its scope.
+	if err := kfui.MountPWA(mux, kfui.Codex); err != nil {
+		panic(err) // Like web.CodexSite: a build error, not a request error.
 	}
 
 	s.reviewRoutes(mux)
