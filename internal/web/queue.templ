@@ -28,6 +28,9 @@ templ QueuePage(v PageView, q QueueView) {
 					</p>
 					<p class="queue-links">
 						<a class="mk-button" href={ templ.SafeURL(RulingURL(q.Ruling.Item.ID)) }>Open the review page of this record</a>
+						if q.Ruling.DiscordURL != "" {
+							<a class="mk-button" href={ templ.SafeURL(q.Ruling.DiscordURL) } rel="noopener" target="_blank">Discuss on Discord<span class="mk-ext" aria-hidden="true"></span></a>
+						}
 					</p>
 					@rulingDetail(q.Ruling, "queue")
 				} else if q.agenticCount() > 0 {

@@ -7,9 +7,9 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -28,12 +28,28 @@ const AssessmentsPath = "/api/bot/assessments"
 // siteURL is the address that the bot links to.
 const siteURL = web.CodexOrigin
 
-// Assessment is one ruling that waits for a review, as the bot reads it.
+// The steps of an item, and the outcomes of an ended one.
+const (
+	stepChanges = "changes"
+
+	outcomePublished = "published"
+	outcomeMerged    = "merged"
+	outcomeDeleted   = "deleted"
+	outcomeWithdrawn = "withdrawn"
+	outcomeCancelled = "cancelled"
+)
+
+// maxLegacy is the most legacy rulings that one request reads.
+const maxLegacy = 25
+
+// Assessment is one ruling as the bot reads it: a ruling that waits for a
+// review, that waits for changes, or that ended.
 type Assessment struct {
 	ID     string `json:"id"`
 	Kind   string `json:"kind"`
 	Status string `json:"status"`
-	// Step is "judge".
+	// Step is "judge" for a ruling that waits for a judge, or "changes"
+	// for a ruling with an open ask for changes. It is "" in Ended.
 	Step      string   `json:"step"`
 	Approvals int      `json:"approvals"`
 	Needed    int      `json:"needed"`
@@ -57,139 +73,51 @@ type Assessment struct {
 	// revision, for a revision that changes the wording.
 	QuestionDiff []rulings.DiffPart `json:"question_diff,omitempty"`
 	AnswerDiff   []rulings.DiffPart `json:"answer_diff,omitempty"`
-	// Reactions are the verdicts on the newest revision that Discord
-	// reactions gave. The bot removes each reaction without a verdict.
-	Reactions []BotReaction `json:"reactions"`
 	// Images are the image URLs of the cards, in the order of Cards.
 	Images []string `json:"images"`
+
+	// Change is "new", "edit", "delete", "withdraw" or "merge": what the
+	// open proposal does, or what the ended one did.
+	Change string `json:"change"`
+	// Title is the entry title of the review page, else its heading.
+	Title string `json:"title"`
+	// StatusLabel is the text of the status chip of the review page.
+	StatusLabel string `json:"status_label"`
+	// Approvers are the judges who approved the newest revision.
+	Approvers []string `json:"approvers"`
+	// Revisions is the number of revisions.
+	Revisions int `json:"revisions"`
+	// Author is the author of the newest revision, or "".
+	Author string `json:"author"`
+	// Note is the open note of the newest revision, and NoteAuthor its
+	// author.
+	Note       string `json:"note"`
+	NoteAuthor string `json:"note_author"`
+	// Asks are the open asks for changes on the newest revision.
+	Asks []BotAsk `json:"asks"`
+	// Source and SourceURL are the source of the newest revision as the
+	// record facts show it.
+	Source    string `json:"source"`
+	SourceURL string `json:"source_url"`
+	// Similar is the highest percent of the same words with another record,
+	// and SimilarURL that record. Ended items have none.
+	Similar    int    `json:"similar"`
+	SimilarURL string `json:"similar_url"`
+	// OriginalURL is the original record of a merge.
+	OriginalURL string `json:"original_url"`
+	// Outcome is how an ended ruling ended. Only Ended has it.
+	Outcome string `json:"outcome,omitempty"`
 }
 
-// BotReaction is a verdict that holds because of a Discord reaction.
-type BotReaction struct {
-	DiscordID string `json:"discord_id"`
-	// Role is "judge", and Verdict "approve" or "changes".
-	Role    string `json:"role"`
-	Verdict string `json:"verdict"`
+// BotAsk is an open ask for changes: who asked and their note.
+type BotAsk struct {
+	Name string `json:"name"`
+	Note string `json:"note"`
 }
 
 // botRoutes adds the bot API. It needs the bot secret and a store.
 func (s *Server) botRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+AssessmentsPath, s.botAuth(s.assessments))
-	mux.HandleFunc("POST "+VerdictPath, s.botAuth(s.botVerdict))
-}
-
-// VerdictPath is the bot API path of a verdict from a Discord reaction.
-const VerdictPath = "/api/bot/verdict"
-
-// BotVerdict is a verdict that a Discord user gave with a reaction.
-type BotVerdict struct {
-	RulingID  string `json:"ruling_id"`
-	Revision  int    `json:"revision"`
-	DiscordID string `json:"discord_id"`
-	// Verdict is "approve" or "changes".
-	Verdict string `json:"verdict"`
-	// Role is the role of the reaction: "judge".
-	Role string `json:"role"`
-	// Retract takes back the verdict, as a removed reaction does.
-	Retract bool `json:"retract,omitempty"`
-}
-
-// The error codes of a refused bot verdict.
-const (
-	VerdictNoAccount = "no_account"
-	VerdictNoRole    = "no_role"
-	VerdictStale     = "stale"
-	VerdictStep      = "step"
-)
-
-// botVerdict records or takes back a verdict from a Discord reaction as the login user of
-// the Discord account. The reaction names the role: only a judge gives a
-// verdict.
-func (s *Server) botVerdict(w http.ResponseWriter, r *http.Request) {
-	var in BotVerdict
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBotBody)).Decode(&in); err != nil ||
-		in.DiscordID == "" ||
-		(in.Verdict != rulings.VerdictApprove && in.Verdict != rulings.VerdictChanges) ||
-		in.Role != rulings.RoleJudge {
-		http.Error(w, "the verdict is not valid", http.StatusBadRequest)
-
-		return
-	}
-
-	if s.loginKey == "" {
-		http.Error(w, "the login service secret is not set", http.StatusServiceUnavailable)
-
-		return
-	}
-
-	refuse := func(code string) {
-		s.writeJSONStatus(w, http.StatusConflict, map[string]string{"error": code})
-	}
-
-	ctx := r.Context()
-
-	u, err := s.discord.DiscordUser(ctx, s.loginKey, in.DiscordID)
-	if errors.Is(err, client.ErrNoUser) {
-		refuse(VerdictNoAccount)
-
-		return
-	}
-
-	if err != nil {
-		s.log.Error("find the Discord user", "error", err)
-		http.Error(w, "the user could not be read", http.StatusBadGateway)
-
-		return
-	}
-
-	rv := rulings.Reviewer{
-		ID:    u.ID,
-		Name:  cmp.Or(u.Username, u.Name),
-		Judge: u.HasRole(client.RoleCodexJudge),
-	}
-	if !rv.Judge {
-		refuse(VerdictNoRole)
-
-		return
-	}
-
-	var status string
-	if in.Retract {
-		status, err = s.rulings.Retract(ctx, in.RulingID, in.Revision, rv, in.Verdict, in.Role)
-	} else {
-		status, err = s.rulings.AddReview(ctx, in.RulingID, in.Revision, rv, in.Verdict, "")
-		if err == nil {
-			// The bot keeps the reaction while this verdict holds.
-			if err := s.rulings.SetReviewDiscord(
-				ctx, in.RulingID, in.Revision, rv.ID, in.Verdict, in.DiscordID,
-			); err != nil {
-				s.log.Warn("mark the verdict of a reaction", "error", err)
-			}
-		}
-	}
-
-	switch {
-	case errors.Is(err, rulings.ErrNotFound):
-		http.Error(w, "no ruling has this ID", http.StatusNotFound)
-	case errors.Is(err, rulings.ErrStale):
-		refuse(VerdictStale)
-	case errors.Is(err, rulings.ErrNotYourStep):
-		refuse(VerdictStep)
-	case err != nil:
-		s.log.Error("save a bot verdict", "error", err)
-		http.Error(w, "the verdict could not be saved", http.StatusInternalServerError)
-	default:
-		s.writeJSONStatus(w, http.StatusOK, map[string]string{"status": status})
-	}
-}
-
-func (s *Server) writeJSONStatus(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		s.log.Warn("write the bot answer", "error", err)
-	}
 }
 
 // botAuth checks the bearer secret of the bot. Without a secret or a store
@@ -221,17 +149,30 @@ type BotServer struct {
 	Name string `json:"name"`
 }
 
-// maxBotBody bounds the report of the bot: about 100 bytes a server.
-const maxBotBody = 1 << 20
+// BotPost is a forum post that the bot has: the newest thread of a ruling
+// in a server.
+type BotPost struct {
+	RulingID string `json:"ruling_id"`
+	GuildID  string `json:"guild_id"`
+	ThreadID string `json:"thread_id"`
+	Open     bool   `json:"open"`
+}
 
-// assessments saves the servers that the bot reports, then answers the
-// servers with the assessments on and the waiting rulings.
+// maxBotBody bounds the report of the bot: about 100 bytes a server, and
+// 150 bytes a post.
+const maxBotBody = 4 << 20
+
+// assessments saves the servers and the posts that the bot reports, then
+// answers the servers with the assessments on and the rulings.
 func (s *Server) assessments(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Servers []BotServer `json:"servers"`
 		// Open are the rulings of the open posts of the bot. The answer
 		// gives the status of each one that no longer waits.
 		Open []string `json:"open"`
+		// Legacy are the rulings of closed posts that the bot rewrites.
+		Legacy []string  `json:"legacy"`
+		Posts  []BotPost `json:"posts"`
 	}
 
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBotBody)).Decode(&in); err != nil {
@@ -255,15 +196,19 @@ func (s *Server) assessments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := s.rulings.Waiting(r.Context())
-	if err != nil {
-		s.log.Error("read the waiting rulings", "error", err)
-		http.Error(w, "the rulings could not be read", http.StatusInternalServerError)
-
-		return
+	posts := make([]rulings.Post, 0, len(in.Posts))
+	for _, p := range in.Posts {
+		posts = append(posts, rulings.Post{
+			GuildID: p.GuildID, RulingID: p.RulingID, ThreadID: p.ThreadID, Open: p.Open,
+		})
 	}
 
-	out, err := s.assessmentList(r, list, in.Open)
+	// The links are a help: a failed save does not stop the posts.
+	if err := s.rulings.SavePosts(r.Context(), posts); err != nil {
+		s.log.Warn("save the Discord posts", "error", err)
+	}
+
+	out, err := s.assessmentList(r, in.Open, in.Legacy[:min(len(in.Legacy), maxLegacy)])
 	if err != nil {
 		s.log.Error("read the assessments", "error", err)
 		http.Error(w, "the rulings could not be read", http.StatusInternalServerError)
@@ -287,7 +232,8 @@ func (s *Server) assessments(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The bot polls each minute and the answer seldom changes, so an
-	// unchanged answer is a 304 with no body.
+	// unchanged answer is a 304 with no body. The tag covers the whole body,
+	// which depends on the request too.
 	sum := sha256.Sum256(body)
 	tag := `"` + hex.EncodeToString(sum[:8]) + `"`
 
@@ -322,73 +268,76 @@ func etagMatch(header, tag string) bool {
 // assessmentAnswer is the answer of the assessments bot API.
 type assessmentAnswer struct {
 	// Servers are the IDs of the servers with the assessments on.
-	Servers []string     `json:"servers"`
-	Items   []Assessment `json:"items"`
+	Servers []string `json:"servers"`
+	// Items are the rulings that wait for a review, in the order of the
+	// queue, and then the rulings that wait for changes.
+	Items []Assessment `json:"items"`
 	// Closed is the status of each open ruling of the bot that no longer
-	// waits, such as "published".
+	// waits, such as "published". The bot before the new posts reads it.
 	Closed map[string]string `json:"closed"`
+	// Ended is the item of each open ruling of the bot that is not in
+	// Items, and of each legacy ruling, by ruling ID.
+	Ended map[string]Assessment `json:"ended"`
 	// Followers are the Discord accounts of the judges. The
 	// bot adds them to each post, so that the posts show in their lists.
 	Followers []string `json:"followers"`
 }
 
-// assessmentList makes the items of the waiting rulings, and the statuses
-// of the rulings of open posts that no longer wait.
+// assessmentList makes the items of the rulings that wait or wait for
+// changes, and the ended rulings of the open and the legacy posts.
 func (s *Server) assessmentList(
-	r *http.Request, list []rulings.Queued, open []string,
+	r *http.Request, open, legacy []string,
 ) (assessmentAnswer, error) {
 	ctx := r.Context()
 	snap := s.snapshot()
-	out := assessmentAnswer{Items: make([]Assessment, 0, len(list)), Closed: map[string]string{}}
-
-	revs := make(map[string]int, len(list))
-	for i := range list {
-		revs[list[i].Ruling.ID] = list[i].Ruling.Latest.Number
+	names := s.names(snap)
+	out := assessmentAnswer{
+		Items:  []Assessment{},
+		Closed: map[string]string{},
+		Ended:  map[string]Assessment{},
 	}
 
-	reactions, err := s.rulings.DiscordReactions(ctx, revs)
+	list, err := s.rulings.Waiting(ctx)
 	if err != nil {
 		return out, err
 	}
 
+	asked, err := s.rulings.Asked(ctx)
+	if err != nil {
+		return out, err
+	}
+
+	askedIDs := make([]string, 0, len(asked))
+	for i := range asked {
+		askedIDs = append(askedIDs, asked[i].Ruling.ID)
+	}
+
+	askReviews, err := s.rulings.ReviewsOf(ctx, askedIDs)
+	if err != nil {
+		return out, err
+	}
+
+	sim := s.similarity(ctx)
+	inItems := make(map[string]bool, len(list)+len(asked))
+
 	for i := range list {
 		q := &list[i]
-		item := web.NewRulingItem(q.Ruling, s.names(snap))
-		a := Assessment{
-			ID: q.Ruling.ID, Kind: q.Ruling.Kind, Status: q.Ruling.Status, Step: q.Role,
-			Approvals: q.Approvals, Needed: rulings.JudgeApprovals,
-			Question: item.Latest.Question, Answer: item.Latest.Answer,
-			Cards:  make([]string, 0, len(item.Latest.Cards)),
-			Images: []string{},
-			URL:    siteURL + web.RulingURL(q.Ruling.ID),
-			Why:    item.Why(), OriginTitle: item.Origin.Title, OriginURL: item.Origin.URL,
-			Label: item.Label(), Proposal: item.Proposal, Revision: item.Latest.Number,
-		}
+		inItems[q.Ruling.ID] = true
+		out.Items = append(out.Items, s.assessment(q.Ruling, names, q.Approvals, q.Role, nil, sim))
+	}
 
-		if item.Changes() {
-			a.QuestionDiff, a.AnswerDiff = item.QuestionDiff, item.AnswerDiff
-		}
-
-		for _, c := range item.Latest.Cards {
-			a.Cards = append(a.Cards, c.Title)
-			if c.Image != "" {
-				a.Images = append(a.Images, c.Image)
-			}
-		}
-
-		a.Reactions = []BotReaction{}
-		for _, x := range reactions[q.Ruling.ID] {
-			a.Reactions = append(a.Reactions,
-				BotReaction{DiscordID: x.DiscordID, Role: x.Role, Verdict: x.Verdict})
-		}
-
-		out.Items = append(out.Items, a)
+	for i := range asked {
+		q := &asked[i]
+		inItems[q.Ruling.ID] = true
+		prog := rulings.ProgressOf(q.Ruling, askReviews[q.Ruling.ID])
+		out.Items = append(out.Items,
+			s.assessment(q.Ruling, names, q.Approvals, stepChanges, prog.Asks, sim))
 	}
 
 	var gone []string
 
 	for _, id := range open {
-		if _, ok := revs[id]; !ok {
+		if !inItems[id] {
 			gone = append(gone, id)
 		}
 	}
@@ -402,7 +351,270 @@ func (s *Server) assessmentList(
 		out.Closed = closed
 	}
 
+	// A legacy post of a ruling that waits again keeps the open post that
+	// the bot has for the ruling, so it is not ended.
+	ended := slices.Clone(gone)
+	for _, id := range legacy {
+		if !inItems[id] && !slices.Contains(ended, id) {
+			ended = append(ended, id)
+		}
+	}
+
+	return s.endedItems(ctx, out, ended, names)
+}
+
+// endedItems adds the item of each ended ruling to out.
+func (s *Server) endedItems(
+	ctx context.Context, out assessmentAnswer, ids []string, names web.Names,
+) (assessmentAnswer, error) {
+	if len(ids) == 0 {
+		return out, nil
+	}
+
+	found, err := s.rulings.Many(ctx, ids)
+	if err != nil {
+		return out, err
+	}
+
+	reviews, err := s.rulings.ReviewsOf(ctx, ids)
+	if err != nil {
+		return out, err
+	}
+
+	byID := make(map[string]rulings.Ruling, len(found))
+	for i := range found {
+		byID[found[i].ID] = found[i]
+	}
+
+	for _, id := range ids {
+		ru, ok := byID[id]
+		if !ok {
+			// The ruling is deleted for good: nobody can read it.
+			out.Ended[id] = Assessment{
+				ID: id, Outcome: outcomeCancelled, Needed: rulings.JudgeApprovals,
+				Cards: []string{}, Images: []string{}, Approvers: []string{}, Asks: []BotAsk{},
+				Change: "new",
+			}
+
+			continue
+		}
+
+		prog := rulings.ProgressOf(ru, reviews[id])
+		a := s.assessment(ru, names, len(ru.Approvers), "", nil, nil)
+		a.Outcome = outcomeOf(ru, prog)
+
+		// A cancelled proposal left a revision that restores the text. The
+		// proposal is the revision before it.
+		if a.Outcome == outcomeCancelled && ru.Revisions > 1 {
+			if _, revs, err := s.rulings.Get(ctx, id); err == nil {
+				for _, v := range revs {
+					if v.Number == ru.Latest.Number-1 {
+						a.Change = proposalChange(ru, v.Change)
+					}
+				}
+			}
+		}
+
+		out.Ended[id] = a
+	}
+
 	return out, nil
+}
+
+// outcomeOf says how the ruling ended. A published ruling counts as
+// published when its newest revision came from the review or from an
+// import. A discarded edit leaves a newest revision that nobody approved.
+func outcomeOf(ru rulings.Ruling, prog rulings.Progress) string {
+	switch ru.Status {
+	case rulings.StatusDuplicate:
+		return outcomeMerged
+	case rulings.StatusDeleted:
+		return outcomeDeleted
+	case rulings.StatusWithdrawn:
+		return outcomeWithdrawn
+	case rulings.StatusPublished:
+		if ru.Latest.Change == rulings.ChangeImport ||
+			len(ru.Approvers) >= rulings.JudgeApprovals ||
+			prog.Publisher != "" {
+			return outcomePublished
+		}
+	}
+
+	return outcomeCancelled
+}
+
+// proposalChange is the change of a proposal that a revision of the
+// given change made.
+func proposalChange(ru rulings.Ruling, change string) string {
+	switch change {
+	case rulings.ChangeWithdraw:
+		return "withdraw"
+	case rulings.ChangeDelete:
+		return "delete"
+	case rulings.ChangeDuplicate:
+		return "merge"
+	}
+
+	return ru.Proposal()
+}
+
+// assessment makes the item of a ruling with the view models of the review
+// page. sim, if not nil, gives the closest other record.
+func (s *Server) assessment(
+	ru rulings.Ruling,
+	names web.Names,
+	approvals int,
+	step string,
+	asks []rulings.Ask,
+	sim *similarFinder,
+) Assessment {
+	item := web.NewRulingItem(ru, names)
+	source, sourceURL := item.SourceText()
+	a := Assessment{
+		ID: ru.ID, Kind: ru.Kind, Status: ru.Status, Step: step,
+		Approvals: approvals, Needed: rulings.JudgeApprovals,
+		Question: item.Latest.Question, Answer: item.Latest.Answer,
+		Cards:  make([]string, 0, len(item.Latest.Cards)),
+		Images: []string{},
+		URL:    siteURL + web.RulingURL(ru.ID),
+		Why:    item.Why(), OriginTitle: item.Origin.Title, OriginURL: item.Origin.URL,
+		Label: item.Label(), Proposal: item.Proposal, Revision: item.Latest.Number,
+
+		Change:      item.ChangeKind(),
+		Title:       cmp.Or(item.Latest.EntryTitle, item.Heading()),
+		StatusLabel: item.StatusLabel(),
+		Approvers:   append([]string{}, item.Approvers...),
+		Revisions:   item.Revisions,
+		Author:      item.Latest.Author,
+		Note:        item.OpenNote(),
+		NoteAuthor:  item.Latest.Author,
+		Asks:        make([]BotAsk, 0, len(asks)),
+		Source:      source,
+		SourceURL:   absURL(sourceURL),
+	}
+
+	if a.Note == "" {
+		a.NoteAuthor = ""
+	}
+
+	for _, k := range asks {
+		a.Asks = append(a.Asks, BotAsk{Name: k.Name, Note: k.Note})
+	}
+
+	if item.Changes() {
+		a.QuestionDiff, a.AnswerDiff = item.QuestionDiff, item.AnswerDiff
+	}
+
+	if item.Latest.DuplicateOf != "" && a.Change == "merge" {
+		a.OriginalURL = siteURL + web.RulingURL(item.Latest.DuplicateOf)
+	}
+
+	for _, c := range item.Latest.Cards {
+		a.Cards = append(a.Cards, c.Title)
+		if c.Image != "" {
+			a.Images = append(a.Images, c.Image)
+		}
+	}
+
+	if sim != nil {
+		if id, pct := sim.closest(ru); pct > 0 {
+			a.Similar, a.SimilarURL = pct, siteURL+web.RulingURL(id)
+		}
+	}
+
+	return a
+}
+
+// absURL makes a site path into an address.
+func absURL(u string) string {
+	if strings.HasPrefix(u, "/") {
+		return siteURL + u
+	}
+
+	return u
+}
+
+// similarFinder finds the closest other record of a ruling. It keeps the
+// answer for a data version, since the comparison of every ruling with
+// every other one is slow.
+type similarFinder struct {
+	list []rulings.Ruling
+	c    *similarCache
+}
+
+type similarCache struct {
+	mu      sync.Mutex
+	version string
+	found   map[string]similarHit
+}
+
+type similarHit struct {
+	id  string
+	pct int
+}
+
+// similarity returns the finder of the current data version. A failed read
+// gives a nil finder: the items then have no similar record.
+func (s *Server) similarity(ctx context.Context) *similarFinder {
+	list, err := s.rulings.Unremoved(ctx)
+	if err != nil {
+		s.log.Warn("read the rulings for the similar records", "error", err)
+
+		return nil
+	}
+
+	version, _ := s.rulings.Version(ctx)
+
+	c := &s.similar
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if version == "" || c.version != version || c.found == nil {
+		c.version, c.found = version, map[string]similarHit{}
+	}
+
+	return &similarFinder{list: list, c: c}
+}
+
+// closest returns the ID and the percent of the record that has the most
+// words in common with ru, or 0 when none has SimilarAt of them.
+func (f *similarFinder) closest(ru rulings.Ruling) (string, int) {
+	key := ru.ID + ":" + strconv.Itoa(ru.Latest.Number)
+
+	f.c.mu.Lock()
+	hit, ok := f.c.found[key]
+	f.c.mu.Unlock()
+
+	if ok {
+		return hit.id, hit.pct
+	}
+
+	text := rulings.TextOf(ru.Latest.Content)
+	hit = similarHit{}
+
+	best := 0.0
+
+	for i := range f.list {
+		x := &f.list[i]
+		if x.ID == ru.ID {
+			continue
+		}
+
+		if p := rulings.Similarity(
+			text,
+			rulings.TextOf(x.Latest.Content),
+		); p >= rulings.SimilarAt &&
+			p > best {
+			best, hit = p, similarHit{id: x.ID, pct: int(p * 100)}
+		}
+	}
+
+	f.c.mu.Lock()
+	f.c.found[key] = hit
+	f.c.mu.Unlock()
+
+	return hit.id, hit.pct
 }
 
 // usersFor is how long the server keeps a user of the login service.

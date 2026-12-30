@@ -86,12 +86,26 @@ stub in `accountStubs` for a new live URL of a page.
   brought up with a comment (change `flag`). It is not in the queue. Any
   reviewer writes its wording, which makes it a draft. A flagged ruling
   keeps its published text until an edit is published.
-- **Admins turn the Discord servers on.** The bot posts its servers to
-  `POST /api/bot/assessments` and gets back the servers with the
-  assessments on and the waiting rulings. An admin switches a server on
+- **Admins turn the Discord servers on.** The bot posts its servers, the
+  rulings of its open posts (`open`), the rulings of closed posts that it
+  rewrites (`legacy`, at most 25) and its posts (`posts`) to
+  `POST /api/bot/assessments`. The answer has the servers with the
+  assessments on, the `items` (the waiting rulings in queue order, then the
+  rulings with an open ask for changes, `step: "changes"`), `ended` (an item
+  with an `outcome` for each open or legacy ruling that is not an item), the
+  old `closed` statuses and the followers. An admin switches a server on
   `/servers` on Codex. The bot API needs `CODEX_BOT_SECRET`, which the
-  infrastructure stack makes. The answer has an ETag. The bot sends it back
-  in `If-None-Match`, and an unchanged answer is a 304 with no body.
+  infrastructure stack makes. The answer has an ETag of the whole body,
+  which depends on the request. The bot sends it back in `If-None-Match`,
+  and an unchanged answer is a 304 with no body. The item text comes from
+  the view models of the review page (`web.NewRulingItem`), so the posts say
+  what the page says. The bot has no verdict path: a verdict comes only
+  from the site, and Discord reactions count for nothing.
+- **The record page links to the Discord post.** The bot reports its posts,
+  and `Store.SavePosts` keeps the newest thread of each server and ruling in
+  `discord_posts`. It writes only a changed post. The record page and the
+  queue show "Discuss on Discord" (`RulingView.DiscordURL`), the open post
+  first.
 - **The store tests make their own database.** Each run starts a throwaway
   Postgres in Docker with `db/schema.hcl` applied, and removes it at the end
   (project-standards `testdb`). Docker must run. Without Docker the store

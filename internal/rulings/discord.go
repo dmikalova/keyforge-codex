@@ -2,92 +2,88 @@ package rulings
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
 )
 
-// DiscordReaction is a verdict on the newest revision of a ruling that a
-// Discord reaction gave: the bot keeps the reaction while the verdict holds.
-type DiscordReaction struct {
-	DiscordID string
-	Role      string
-	Verdict   string
+// Post is the Discord forum post of a ruling, as the bot reports it.
+type Post struct {
+	GuildID  string
+	RulingID string
+	ThreadID string
+	// Open is true while the post is open.
+	Open bool
 }
 
-// SetReviewDiscord marks the verdict of the reviewer on the revision as the
-// verdict of the reaction of the Discord user.
-func (s *Store) SetReviewDiscord(
-	ctx context.Context, id string, revision int, reviewerID, verdict, discordID string,
-) error {
-	if !IsUUID(id) {
-		return ErrNotFound
+// SavePosts saves the posts that the bot reports, one for each server and
+// ruling: the newest thread, which is the last one of the list. It writes
+// only the posts that differ from the last save, so the poll of each minute
+// writes nothing.
+func (s *Store) SavePosts(ctx context.Context, posts []Post) error {
+	last := make(map[[2]string]Post, len(posts))
+
+	for _, p := range posts {
+		if p.GuildID != "" && p.ThreadID != "" && IsUUID(p.RulingID) {
+			last[[2]string{p.GuildID, p.RulingID}] = p
+		}
 	}
 
-	_, err := s.db.Exec(ctx,
-		`UPDATE keyforge_codex.ruling_reviews SET discord_id = $5
-		 WHERE ruling_id = $1 AND revision = $2 AND reviewer_id = $3 AND verdict = $4`,
-		id, revision, reviewerID, verdict, discordID)
-	if err != nil {
-		return fmt.Errorf("mark the verdict of the reaction: %w", err)
+	s.postsMu.Lock()
+	defer s.postsMu.Unlock()
+
+	for key, p := range last {
+		if old, ok := s.posts[key]; ok && old == p {
+			continue
+		}
+
+		// A ruling that is gone makes the select empty, so no row is
+		// written; the next report tries it again.
+		_, err := s.db.Exec(ctx,
+			`INSERT INTO keyforge_codex.discord_posts (guild_id, ruling_id, thread_id, open)
+			 SELECT $1, id, $3, $4 FROM keyforge_codex.rulings WHERE id = $2
+			 ON CONFLICT (guild_id, ruling_id) DO UPDATE
+			   SET thread_id = EXCLUDED.thread_id, open = EXCLUDED.open, updated_at = now()
+			   WHERE discord_posts.thread_id IS DISTINCT FROM EXCLUDED.thread_id
+			      OR discord_posts.open IS DISTINCT FROM EXCLUDED.open`,
+			p.GuildID, p.RulingID, p.ThreadID, p.Open)
+		if err != nil {
+			return fmt.Errorf("save a Discord post: %w", err)
+		}
+
+		if s.posts == nil {
+			s.posts = map[[2]string]Post{}
+		}
+
+		s.posts[key] = p
 	}
 
 	return nil
 }
 
-// DiscordReactions returns the verdicts from Discord reactions that hold on
-// the given revision of each ruling (ruling ID to revision number): not
-// dismissed, and not a skip.
-func (s *Store) DiscordReactions(
-	ctx context.Context, revs map[string]int,
-) (map[string][]DiscordReaction, error) {
-	out := map[string][]DiscordReaction{}
-	if len(revs) == 0 {
-		return out, nil
+// DiscordPost returns the Discord post of a ruling to link to: an open post
+// first, then the one that changed last. The bool is false without a post.
+func (s *Store) DiscordPost(ctx context.Context, id string) (Post, bool, error) {
+	if !IsUUID(id) {
+		return Post{}, false, nil
 	}
 
-	ids := make([]string, 0, len(revs))
-	nums := make([]int, 0, len(revs))
+	var p Post
 
-	for id, n := range revs {
-		if IsUUID(id) {
-			ids = append(ids, id)
-			nums = append(nums, n)
-		}
+	err := s.db.QueryRow(ctx,
+		`SELECT guild_id, ruling_id::text, thread_id, open FROM keyforge_codex.discord_posts
+		 WHERE ruling_id = $1 ORDER BY open DESC, updated_at DESC LIMIT 1`, id,
+	).Scan(&p.GuildID, &p.RulingID, &p.ThreadID, &p.Open)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Post{}, false, nil
 	}
 
-	rows, err := s.db.Query(ctx,
-		`SELECT a.ruling_id::text, a.discord_id, a.role, a.verdict
-		 FROM keyforge_codex.ruling_reviews a
-		 JOIN unnest($1::uuid[], $2::int[]) AS w(id, num)
-		   ON a.ruling_id = w.id AND a.revision = w.num
-		 WHERE a.discord_id IS NOT NULL AND a.dismissed_at IS NULL AND a.verdict <> 'skip'
-		 ORDER BY a.created_at`, ids, nums)
 	if err != nil {
-		return nil, fmt.Errorf("read the reactions: %w", err)
+		return Post{}, false, fmt.Errorf("read the Discord post: %w", err)
 	}
 
-	type row struct {
-		id string
-		DiscordReaction
-	}
-
-	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
-		var v row
-
-		err := r.Scan(&v.id, &v.DiscordID, &v.Role, &v.Verdict)
-
-		return v, err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read the reactions: %w", err)
-	}
-
-	for _, v := range list {
-		out[v.id] = append(out[v.id], v.DiscordReaction)
-	}
-
-	return out, nil
+	return p, true, nil
 }
 
 // Statuses returns the status of each ruling of ids that exists.

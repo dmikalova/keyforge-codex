@@ -19,7 +19,7 @@ type secrets struct {
 	// bot API off.
 	BotSecret string `json:"CODEX_BOT_SECRET"`
 	// LoginSecret is the bearer secret of the login service API. Empty
-	// turns the verdicts from Discord reactions off.
+	// turns the live role check and the Discord follows off.
 	LoginSecret string `json:"LOGIN_SERVICE_SECRET"`
 	// AAUser and AAPassword are the bot password of Archon Arcana. Empty
 	// turns the save of an export off.

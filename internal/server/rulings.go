@@ -63,12 +63,12 @@ type Rulings interface {
 	IDByKey(ctx context.Context, key string) (string, error)
 	ExportVersion(ctx context.Context) (string, error)
 	LinkBlock(ctx context.Context, id, key string) error
-	SetReviewDiscord(
-		ctx context.Context, id string, revision int, reviewerID, verdict, discordID string,
-	) error
-	DiscordReactions(
-		ctx context.Context, revs map[string]int,
-	) (map[string][]rulings.DiscordReaction, error)
+	Asked(ctx context.Context) ([]rulings.Queued, error)
+	Many(ctx context.Context, ids []string) ([]rulings.Ruling, error)
+	ReviewsOf(ctx context.Context, ids []string) (map[string][]rulings.Review, error)
+	Version(ctx context.Context) (string, error)
+	SavePosts(ctx context.Context, posts []rulings.Post) error
+	DiscordPost(ctx context.Context, id string) (rulings.Post, bool, error)
 	Statuses(ctx context.Context, ids []string) (map[string]string, error)
 	DiscordFollow(ctx context.Context, userID string) (bool, error)
 	SetDiscordFollow(ctx context.Context, userID string, on bool) error
@@ -450,6 +450,13 @@ func (s *Server) rulingView(
 	}
 
 	out.History = web.NewHistory(ru, revs, reviews, dups, s.names(snap))
+
+	// The link is a help: a failed read shows the page without it.
+	if p, ok, err := s.rulings.DiscordPost(ctx, ru.ID); err != nil {
+		s.log.Warn("read the Discord post", "error", err)
+	} else if ok {
+		out.DiscordURL = web.DiscordPostURL(p.GuildID, p.ThreadID)
+	}
 
 	return out, nil
 }

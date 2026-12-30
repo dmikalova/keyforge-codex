@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -151,6 +152,10 @@ type Store struct {
 	set rulingSet
 	// docs keeps the documents of the current version.
 	docs docCache
+	// posts keeps the Discord posts that SavePosts wrote, so a report
+	// without a change writes nothing.
+	postsMu sync.Mutex
+	posts   map[[2]string]Post
 }
 
 // Open connects to Postgres. The transaction pooler does not keep prepared

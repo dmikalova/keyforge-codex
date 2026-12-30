@@ -376,7 +376,98 @@ func (s *Store) Waiting(ctx context.Context) ([]Queued, error) {
 }
 
 func (s *Store) waiting(ctx context.Context) ([]Queued, error) {
-	rows, err := s.db.Query(ctx, waitingQuery)
+	return s.queued(ctx, waitingQuery)
+}
+
+// askedQuery lists the drafts whose newest revision has an open ask for
+// changes: the rulings that wait for a new revision, oldest first.
+const askedQuery = `SELECT r.id,
+	(SELECT count(*) FROM keyforge_codex.ruling_reviews a
+	 WHERE a.ruling_id = r.id AND a.revision = v.number
+	   AND a.role = 'judge' AND a.verdict = 'approve') AS approvals
+FROM keyforge_codex.rulings r
+JOIN LATERAL (SELECT number FROM keyforge_codex.ruling_revisions x
+              WHERE x.ruling_id = r.id ORDER BY x.number DESC LIMIT 1) v ON true
+WHERE r.status = 'draft'
+  AND EXISTS (SELECT 1 FROM keyforge_codex.ruling_reviews d
+              WHERE d.ruling_id = r.id AND d.revision = v.number
+                AND d.verdict = 'changes' AND d.dismissed_at IS NULL)
+ORDER BY r.created_at, r.id`
+
+// Asked returns the drafts whose newest revision has an open ask for
+// changes. They are not in Waiting: they wait for a new revision.
+func (s *Store) Asked(ctx context.Context) ([]Queued, error) {
+	return cached(ctx, s, "asked", func(ctx context.Context) ([]Queued, error) {
+		return s.queued(ctx, askedQuery)
+	})
+}
+
+// Many returns the rulings of ids that exist, also a deleted or merged one,
+// in the order of ids.
+func (s *Store) Many(ctx context.Context, ids []string) ([]Ruling, error) {
+	valid := make([]string, 0, len(ids))
+
+	for _, id := range ids {
+		if IsUUID(id) {
+			valid = append(valid, id)
+		}
+	}
+
+	return s.rulingsOf(ctx, valid)
+}
+
+// ReviewsOf returns the verdicts on each ruling of ids, in one read.
+func (s *Store) ReviewsOf(ctx context.Context, ids []string) (map[string][]Review, error) {
+	out := map[string][]Review{}
+
+	valid := make([]string, 0, len(ids))
+
+	for _, id := range ids {
+		if IsUUID(id) {
+			valid = append(valid, id)
+		}
+	}
+
+	if len(valid) == 0 {
+		return out, nil
+	}
+
+	rows, err := s.db.Query(ctx,
+		`SELECT ruling_id::text, revision, reviewer_id, reviewer_name, role, verdict, note,
+		        created_at, coalesce(dismissed_name, ''), dismissed_at
+		 FROM keyforge_codex.ruling_reviews WHERE ruling_id = ANY($1::uuid[])
+		 ORDER BY created_at DESC`, valid)
+	if err != nil {
+		return nil, fmt.Errorf("read the reviews: %w", err)
+	}
+
+	type row struct {
+		id string
+		Review
+	}
+
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+		var v row
+
+		err := r.Scan(&v.id, &v.Revision, &v.ReviewerID, &v.ReviewerName, &v.Role, &v.Verdict,
+			&v.Note, &v.CreatedAt, &v.DismissedName, &v.DismissedAt)
+
+		return v, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the reviews: %w", err)
+	}
+
+	for _, v := range list {
+		out[v.id] = append(out[v.id], v.Review)
+	}
+
+	return out, nil
+}
+
+// queued reads the rulings of a query of IDs with approval counts.
+func (s *Store) queued(ctx context.Context, query string) ([]Queued, error) {
+	rows, err := s.db.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("list the waiting rulings: %w", err)
 	}

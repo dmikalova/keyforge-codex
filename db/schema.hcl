@@ -390,8 +390,8 @@ table "ruling_reviews" {
     null = true
   }
 
-  // The Discord user whose reaction gave the verdict, or NULL for a verdict
-  // from the site. The bot keeps the reactions in step with the verdicts.
+  // Unused: the bot no longer takes verdicts from Discord reactions, and no
+  // code reads or writes this column. A later change drops it.
   column "discord_id" {
     type = text
     null = true
@@ -481,6 +481,56 @@ table "discord_servers" {
 
   primary_key {
     columns = [column.guild_id]
+  }
+}
+
+// The Discord forum post of a ruling in each server, as the bot reports it.
+// The record page links to it. The bot reports the newest thread of each
+// ruling in each server, so a row is the newest thread.
+table "discord_posts" {
+  schema = schema.keyforge_codex
+
+  column "guild_id" {
+    type = text
+    null = false
+  }
+
+  column "ruling_id" {
+    type = uuid
+    null = false
+  }
+
+  // The Discord ID of the thread: https://discord.com/channels/<guild>/<thread>.
+  column "thread_id" {
+    type = text
+    null = false
+  }
+
+  // Whether the post is open: the ruling waits for a review.
+  column "open" {
+    type    = boolean
+    null    = false
+    default = true
+  }
+
+  column "updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  primary_key {
+    columns = [column.guild_id, column.ruling_id]
+  }
+
+  foreign_key "discord_posts_ruling_fk" {
+    columns     = [column.ruling_id]
+    ref_columns = [table.rulings.column.id]
+    on_delete   = CASCADE
+  }
+
+  index "discord_posts_ruling" {
+    columns = [column.ruling_id]
   }
 }
 

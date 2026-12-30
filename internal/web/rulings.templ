@@ -172,9 +172,9 @@ templ discordFollow(on bool) {
 templ privacy() {
 	<section class="queue-privacy">
 		<h2>Your data</h2>
-		<p class="small">The review keeps your login user ID and your name on each edit and verdict, the Discord account of a verdict that you gave with a reaction, and whether the Discord bot adds you to each assessments post.</p>
+		<p class="small">The review keeps your login user ID and your name on each edit and verdict, and whether the Discord bot adds you to each assessments post.</p>
 		<p class="small">
-			The download on your <a href={ templ.SafeURL(client.DefaultLoginURL + "/account") }>account page</a> has this data. When you delete your account, the review deletes that choice. Your edits and verdicts stay, because the rulings and their approvals depend on them, but they lose your user ID, your name and your Discord account: they show "{ rulings.DeletedName }".
+			The download on your <a href={ templ.SafeURL(client.DefaultLoginURL + "/account") }>account page</a> has this data. When you delete your account, the review deletes that choice. Your edits and verdicts stay, because the rulings and their approvals depend on them, but they lose your user ID and your name: they show "{ rulings.DeletedName }".
 		</p>
 	</section>
 }
@@ -198,6 +198,9 @@ templ RulingPage(v PageView, r RulingView) {
 // from is the page that the forms come back to.
 templ rulingDetail(r RulingView, from string) {
 	@rulingCard(r.Item, from != "ruling")
+	if r.DiscordURL != "" && from == "ruling" {
+		<p class="small ruling-discuss"><a href={ templ.SafeURL(r.DiscordURL) } rel="noopener" target="_blank">Discuss on Discord<span class="mk-ext" aria-hidden="true"></span></a></p>
+	}
 	if n := r.SimilarCount(); n > 0 {
 		<p class="mk-notice similar-notice">
 			{ similarText(n) }

@@ -556,6 +556,14 @@ type RulingView struct {
 	// another ruling.
 	Mergeable bool
 	Tabs      Tabs
+	// DiscordURL is the Discord forum post of the ruling, or "".
+	DiscordURL string
+}
+
+// DiscordPostURL is the address of a Discord forum post.
+func DiscordPostURL(guildID, threadID string) string {
+	return "https://discord.com/channels/" + url.PathEscape(guildID) + "/" +
+		url.PathEscape(threadID)
 }
 
 // SimilarCount counts the related rulings that look like the ruling.
@@ -838,6 +846,45 @@ func (r RulingItem) OpenNote() string {
 	}
 
 	return ""
+}
+
+// StatusLabel is the text of the status chip of the review card, such as
+// "Draft" or "Published".
+func (r RulingItem) StatusLabel() string { return statusLabel(r.Status) }
+
+// ChangeKind says what the newest revision does: "new" or "edit" for a
+// proposal, "delete", "withdraw" or "merge" for a proposal to end the
+// ruling, or what the ending did.
+func (r RulingItem) ChangeKind() string {
+	switch r.Latest.Change {
+	case rulings.ChangeWithdraw:
+		return "withdraw"
+	case rulings.ChangeDelete:
+		return "delete"
+	case rulings.ChangeDuplicate:
+		return "merge"
+	}
+
+	return r.Proposal
+}
+
+// SourceText is the sources of the newest revision as the record facts
+// show them, joined with " • ", and the link of the first one that has a
+// link. Both are "" without a source.
+func (r RulingItem) SourceText() (text, link string) {
+	texts := make([]string, 0, len(r.Latest.Sources))
+
+	for _, s := range r.Latest.Sources {
+		if s.Text != "" {
+			texts = append(texts, s.Text)
+		}
+
+		if link == "" {
+			link = s.URL
+		}
+	}
+
+	return strings.Join(texts, " • "), link
 }
 
 // noteBy is the label of a note: its author, or "Note" without one.

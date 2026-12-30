@@ -63,7 +63,6 @@ type UserReview struct {
 	Role      string    `json:"role"`
 	Verdict   string    `json:"verdict"`
 	Note      string    `json:"note"`
-	DiscordID string    `json:"discord_id,omitempty"`
 	Dismissed bool      `json:"dismissed_by_you,omitempty"`
 	Created   time.Time `json:"created_at"`
 }
@@ -90,7 +89,6 @@ func (s *Store) ExportUser(ctx context.Context, userID string) (UserData, error)
 
 	rows, err = s.db.Query(ctx, `
 		SELECT ruling_id::text, revision, role, verdict, note,
-			CASE WHEN reviewer_id = $1 THEN coalesce(discord_id, '') ELSE '' END,
 			reviewer_id <> $1, created_at
 		FROM keyforge_codex.ruling_reviews WHERE reviewer_id = $1 OR dismissed_by = $1
 		ORDER BY created_at`, userID)
@@ -150,7 +148,7 @@ func (s *Store) ExportUser(ctx context.Context, userID string) (UserData, error)
 
 // DeleteUser removes the login user from the rulings data. The revisions
 // and the verdicts stay, because the rulings and their approvals depend on
-// them: they lose the user ID, the name and the Discord ID. The verdicts of
+// them: they lose the user ID and the name. The verdicts of
 // the person get one new random ID, so the approvals still count distinct
 // people.
 func (s *Store) DeleteUser(ctx context.Context, userID string) error {
@@ -174,7 +172,7 @@ func (s *Store) DeleteUser(ctx context.Context, userID string) error {
 		},
 		{
 			`UPDATE keyforge_codex.ruling_reviews
-				SET reviewer_id = $2, reviewer_name = $3, discord_id = NULL
+				SET reviewer_id = $2, reviewer_name = $3
 				WHERE reviewer_id = $1`,
 			[]any{userID, gone, DeletedName},
 		},

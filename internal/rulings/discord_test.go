@@ -3,9 +3,10 @@ package rulings
 import (
 	"context"
 	"testing"
+	"time"
 )
 
-func TestDiscordReactions(t *testing.T) {
+func TestStatuses(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 
@@ -19,45 +20,156 @@ func TestDiscordReactions(t *testing.T) {
 	}
 
 	id := list[0].ID
-	j1 := Reviewer{ID: "j1", Name: "Judge One", Judge: true}
-	j2 := Reviewer{ID: "j2", Name: "Judge Two", Judge: true}
-
-	for _, rv := range []Reviewer{j1, j2} {
-		if _, err := s.AddReview(ctx, id, 1, rv, VerdictApprove, ""); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	// Only the verdict of j1 came from a reaction.
-	if err := s.SetReviewDiscord(ctx, id, 1, "j1", VerdictApprove, "d1"); err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := s.DiscordReactions(ctx, map[string]int{id: 1, "not-an-id": 1})
-	if err != nil || len(got) != 1 || len(got[id]) != 1 ||
-		got[id][0] != (DiscordReaction{DiscordID: "d1", Role: RoleJudge, Verdict: VerdictApprove}) {
-		t.Fatalf("reactions %+v, %v", got, err)
-	}
-
-	// A new revision has no verdicts yet.
-	if got, err := s.DiscordReactions(ctx, map[string]int{id: 2}); err != nil || len(got) != 0 {
-		t.Errorf("reactions of revision 2 %+v, %v", got, err)
-	}
-
-	if got, err := s.DiscordReactions(ctx, nil); err != nil || len(got) != 0 {
-		t.Errorf("no rulings %+v, %v", got, err)
-	}
 
 	st, err := s.Statuses(ctx, []string{id, "not-an-id", "00000000-0000-4000-8000-000000000000"})
-	if err != nil || len(st) != 1 || st[id] != StatusPublished {
+	if err != nil || len(st) != 1 || st[id] != StatusDraft {
 		t.Errorf("statuses %v, %v", st, err)
 	}
 
 	if st, err := s.Statuses(ctx, nil); err != nil || len(st) != 0 {
 		t.Errorf("no statuses %v, %v", st, err)
 	}
+}
 
-	if err := s.SetReviewDiscord(ctx, "nope", 1, "j1", VerdictApprove, "d1"); err != ErrNotFound {
-		t.Errorf("a bad ID: %v", err)
+func TestDiscordPosts(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+
+	if _, err := s.Import(ctx, []Imported{draft("sheet:31")}); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := s.List(ctx, Filter{Text: "A note on sheet:31"})
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list %+v, %v", list, err)
+	}
+
+	id := list[0].ID
+
+	if _, ok, err := s.DiscordPost(ctx, id); err != nil || ok {
+		t.Fatalf("a post before any report: %v, %v", ok, err)
+	}
+
+	// The last post of a server and ruling is the newest thread. A post
+	// without a thread, a bad ruling ID and an unknown ruling save nothing.
+	err = s.SavePosts(ctx, []Post{
+		{GuildID: "g1", RulingID: id, ThreadID: "old", Open: true},
+		{GuildID: "g1", RulingID: id, ThreadID: "t1", Open: false},
+		{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: true},
+		{GuildID: "g1", RulingID: id},
+		{GuildID: "g1", RulingID: "nope", ThreadID: "t3"},
+		{GuildID: "g1", RulingID: "00000000-0000-4000-8000-000000000000", ThreadID: "t4"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// An open post comes first, in any server.
+	p, ok, err := s.DiscordPost(ctx, id)
+	if err != nil || !ok || p != (Post{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: true}) {
+		t.Fatalf("the open post %+v, %v, %v", p, ok, err)
+	}
+
+	var n int
+	if err := s.db.QueryRow(ctx,
+		`SELECT count(*) FROM keyforge_codex.discord_posts`).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("rows %d, %v", n, err)
+	}
+
+	// The same report writes nothing: the update time stays.
+	var before time.Time
+	if err := s.db.QueryRow(ctx,
+		`SELECT min(updated_at) FROM keyforge_codex.discord_posts`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+
+	same := []Post{
+		{GuildID: "g1", RulingID: id, ThreadID: "t1", Open: false},
+		{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: true},
+	}
+	if err := s.SavePosts(ctx, same); err != nil {
+		t.Fatal(err)
+	}
+
+	// A second store has no memory of the first report: the SQL condition
+	// alone keeps the row as it is.
+	other := &Store{db: s.db}
+	if err := other.SavePosts(ctx, same); err != nil {
+		t.Fatal(err)
+	}
+
+	var after time.Time
+	if err := s.db.QueryRow(ctx,
+		`SELECT min(updated_at) FROM keyforge_codex.discord_posts`).Scan(&after); err != nil ||
+		!after.Equal(before) {
+		t.Fatalf("an unchanged post was written: %v, %v, %v", before, after, err)
+	}
+
+	// A closed post changes its row; a newer thread replaces the old one,
+	// and the post that changed last comes first when no post is open.
+	err = s.SavePosts(ctx, []Post{{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: false}})
+	if err == nil {
+		err = s.SavePosts(ctx, []Post{{GuildID: "g1", RulingID: id, ThreadID: "t5", Open: false}})
+	}
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p, ok, err = s.DiscordPost(ctx, id)
+	if err != nil || !ok || p.ThreadID != "t5" || p.Open {
+		t.Fatalf("the newest closed post %+v, %v, %v", p, ok, err)
+	}
+
+	if _, ok, err := s.DiscordPost(ctx, "not-an-id"); err != nil || ok {
+		t.Errorf("a bad ID: %v, %v", ok, err)
+	}
+}
+
+func TestAskedAndMany(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+
+	if _, err := s.Import(ctx, []Imported{draft("sheet:31"), draft("sheet:32")}); err != nil {
+		t.Fatal(err)
+	}
+
+	w, err := s.Waiting(ctx)
+	if err != nil || len(w) != 2 {
+		t.Fatalf("waiting %+v, %v", w, err)
+	}
+
+	id := w[0].Ruling.ID
+	judge := Reviewer{ID: "j1", Name: "Judge One", Judge: true}
+
+	if a, err := s.Asked(ctx); err != nil || len(a) != 0 {
+		t.Fatalf("asked before a verdict %+v, %v", a, err)
+	}
+
+	if _, err := s.AddReview(ctx, id, 1, judge, VerdictChanges, "Name the card."); err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Asked(ctx)
+	if err != nil || len(a) != 1 || a[0].Ruling.ID != id {
+		t.Fatalf("asked %+v, %v", a, err)
+	}
+
+	if w, err := s.Waiting(ctx); err != nil || len(w) != 1 || w[0].Ruling.ID == id {
+		t.Fatalf("waiting after the ask %+v, %v", w, err)
+	}
+
+	got, err := s.ReviewsOf(ctx, []string{id, "not-an-id"})
+	if err != nil || len(got) != 1 || len(got[id]) != 1 || got[id][0].Note != "Name the card." {
+		t.Fatalf("reviews %+v, %v", got, err)
+	}
+
+	if got, err := s.ReviewsOf(ctx, nil); err != nil || len(got) != 0 {
+		t.Errorf("no IDs %+v, %v", got, err)
+	}
+
+	many, err := s.Many(ctx, []string{"not-an-id", id})
+	if err != nil || len(many) != 1 || many[0].ID != id {
+		t.Fatalf("many %+v, %v", many, err)
 	}
 }

@@ -17,10 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dmikalova/keyforge-data/card"
 	"github.com/dmikalova/login/client"
 
-	"github.com/dmikalova/keyforge-codex/internal/cards"
 	"github.com/dmikalova/keyforge-codex/internal/content"
 	"github.com/dmikalova/keyforge-codex/internal/rulings"
 	"github.com/dmikalova/keyforge-codex/internal/web"
@@ -50,30 +48,68 @@ type fakeRulings struct {
 	ends *[]string
 	// synced records each SyncPage as "page source".
 	synced *[]string
-	// discord records each SetReviewDiscord as "id rev reviewer verdict
-	// discord". reactions are the answer of DiscordReactions.
-	discord   *[]string
-	reactions map[string][]rulings.DiscordReaction
+	// asked are the IDs of the rulings with an open ask for changes: Waiting
+	// leaves them out, and Asked returns them.
+	asked []string
+	// byID gives the verdicts that ReviewsOf returns for a ruling.
+	byID map[string][]rulings.Review
+	// posts records each Post that SavePosts gets, and post is what
+	// DiscordPost returns.
+	posts *[]rulings.Post
+	post  *rulings.Post
 }
 
-func (f fakeRulings) SetReviewDiscord(
-	_ context.Context, id string, revision int, reviewerID, verdict, discordID string,
-) error {
-	if f.discord != nil {
-		*f.discord = append(*f.discord,
-			fmt.Sprintf("%s %d %s %s %s", id, revision, reviewerID, verdict, discordID))
+func (f fakeRulings) SavePosts(_ context.Context, posts []rulings.Post) error {
+	if f.posts != nil {
+		*f.posts = append(*f.posts, posts...)
 	}
 
 	return nil
 }
 
-func (f fakeRulings) DiscordReactions(
-	_ context.Context, revs map[string]int,
-) (map[string][]rulings.DiscordReaction, error) {
-	out := map[string][]rulings.DiscordReaction{}
+func (f fakeRulings) DiscordPost(_ context.Context, id string) (rulings.Post, bool, error) {
+	if f.post != nil && f.post.RulingID == id {
+		return *f.post, true, nil
+	}
 
-	for id := range revs {
-		if r, ok := f.reactions[id]; ok {
+	return rulings.Post{}, false, nil
+}
+
+func (f fakeRulings) Version(context.Context) (string, error) { return "", nil }
+
+func (f fakeRulings) Asked(context.Context) ([]rulings.Queued, error) {
+	var out []rulings.Queued
+
+	for i := range f.list {
+		if slices.Contains(f.asked, f.list[i].ID) {
+			out = append(out, rulings.Queued{Ruling: f.list[i], Role: rulings.RoleJudge})
+		}
+	}
+
+	return out, nil
+}
+
+func (f fakeRulings) Many(_ context.Context, ids []string) ([]rulings.Ruling, error) {
+	var out []rulings.Ruling
+
+	for _, id := range ids {
+		for i := range f.list {
+			if f.list[i].ID == id {
+				out = append(out, f.list[i])
+			}
+		}
+	}
+
+	return out, nil
+}
+
+func (f fakeRulings) ReviewsOf(
+	_ context.Context, ids []string,
+) (map[string][]rulings.Review, error) {
+	out := map[string][]rulings.Review{}
+
+	for _, id := range ids {
+		if r, ok := f.byID[id]; ok {
 			out[id] = r
 		}
 	}
@@ -421,7 +457,7 @@ func (f fakeRulings) Waiting(context.Context) ([]rulings.Queued, error) {
 	for i := range f.list {
 		r := &f.list[i]
 
-		if r.Status == rulings.StatusDraft {
+		if r.Status == rulings.StatusDraft && !slices.Contains(f.asked, r.ID) {
 			out = append(out, rulings.Queued{Ruling: *r, Role: rulings.RoleJudge, Approvals: 1})
 		}
 	}
@@ -1099,140 +1135,6 @@ func TestRulingEnd(t *testing.T) {
 	if rec := postAs(h, page+"/end", judge, url.Values{"revision": {"1"}, "change": {"x"}},
 		"same-origin"); rec.Code != http.StatusBadRequest {
 		t.Errorf("an unknown change: %d", rec.Code)
-	}
-}
-
-func TestBotAssessments(t *testing.T) {
-	c, err := content.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	const published = "00000000-0000-4000-8000-000000000009"
-
-	store := fakeRulings{reported: &[]rulings.Server{}, list: []rulings.Ruling{{
-		ID: rulingID, Kind: "commentary", Status: "draft", Revisions: 1, First: rulings.ChangeNew,
-		Latest: rulings.Revision{Number: 1, Change: rulings.ChangeNew, Content: rulings.Content{
-			Question: "Does [[Anger]] ready?", Answer: "Yes.", Cards: []string{"anger"},
-		}},
-		Origin: rulings.Origin{Title: "Bad Penny Press: Issue #9", URL: "https://example.com/9"},
-	}, {ID: published, Kind: "commentary", Status: rulings.StatusPublished}},
-		reactions: map[string][]rulings.DiscordReaction{
-			rulingID: {{DiscordID: "d-judge", Role: "judge", Verdict: "approve"}},
-		}, follows: &[]string{"user-1"}}
-
-	get := func(o Options, auth string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(http.MethodPost, "/api/bot/assessments",
-			strings.NewReader(`{"servers":[{"id":"g1","name":"MKLV"},{"id":""}],"open":["`+
-				rulingID+`","`+published+`"]}`))
-		if auth != "" {
-			r.Header.Set("Authorization", auth)
-		}
-
-		rec := httptest.NewRecorder()
-		New(o).Handler().ServeHTTP(rec, r)
-
-		return rec
-	}
-
-	snap := cards.NewSnapshot(&card.Dataset{Cards: []card.Card{{
-		ID: "anger", Title: "Anger",
-		Printings: []card.Printing{{Set: "cota", Image: "cota/anger.webp"}},
-	}}})
-	on := Options{
-		Content: c, Rulings: store, BotSecret: "s3cret",
-		Cards: staticCards{snap}, LoginSecret: "login-key", DiscordUsers: fakeDiscordUsers{
-			"d-2": {ID: "user-2", Roles: []string{client.RoleCodexJudge}},
-			"d-1": {
-				ID:    "user-1",
-				Roles: []string{client.RoleCodexJudge, client.RoleCodexEditor},
-			},
-			"d-3": {ID: "user-3"},
-		},
-	}
-
-	if rec := get(
-		Options{Content: c, Rulings: store},
-		"Bearer ",
-	); rec.Code !=
-		http.StatusServiceUnavailable {
-		t.Errorf("no secret: %d", rec.Code)
-	}
-
-	for _, bad := range []string{"", "Bearer nope", "s3cret"} {
-		if rec := get(on, bad); rec.Code != http.StatusUnauthorized {
-			t.Errorf("auth %q: %d", bad, rec.Code)
-		}
-	}
-
-	rec := get(on, "Bearer s3cret")
-	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("assessments: %d %v", rec.Code, rec.Header())
-	}
-
-	var out struct {
-		Servers   []string
-		Items     []Assessment
-		Closed    map[string]string
-		Followers []string
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
-		t.Fatal(err)
-	}
-
-	if len(out.Servers) != 1 || out.Servers[0] != "on-1" || len(*store.reported) != 1 ||
-		(*store.reported)[0].Name != "MKLV" {
-		t.Errorf("servers %v, reported %v", out.Servers, *store.reported)
-	}
-
-	if len(out.Items) != 1 || out.Items[0].Question != "Does Anger ready?" ||
-		out.Items[0].Step != "judge" ||
-		out.Items[0].Needed != 2 ||
-		out.Items[0].URL != "https://codex.keyforge.cards/manage/review/"+rulingID ||
-		!strings.HasPrefix(out.Items[0].Why, "New ruling proposal.") ||
-		out.Items[0].OriginTitle != "Bad Penny Press: Issue #9" ||
-		out.Items[0].OriginURL != "https://example.com/9" ||
-		out.Items[0].Label != "New Community Commentary" || out.Items[0].Proposal != "new" ||
-		out.Items[0].Revision != 1 || out.Items[0].AnswerDiff != nil ||
-		len(out.Items[0].Reactions) != 1 || out.Items[0].Reactions[0].DiscordID != "d-judge" {
-		t.Errorf("items %+v", out.Items)
-	}
-
-	if len(out.Closed) != 1 || out.Closed[published] != rulings.StatusPublished {
-		t.Errorf("closed %v", out.Closed)
-	}
-
-	// An unchanged answer is a 304 with no body for the ETag of the last one.
-	tag := rec.Header().Get("ETag")
-	if tag == "" {
-		t.Fatal("the answer has no ETag")
-	}
-
-	again := httptest.NewRequest(http.MethodPost, "/api/bot/assessments",
-		strings.NewReader(`{"servers":[{"id":"g1","name":"MKLV"}],"open":["`+
-			rulingID+`","`+published+`"]}`))
-	again.Header.Set("Authorization", "Bearer s3cret")
-	// The compression middleware sends the tag as weak, and the bot sends
-	// back what it got.
-	again.Header.Set("If-None-Match", "W/"+tag)
-
-	same := httptest.NewRecorder()
-	New(on).Handler().ServeHTTP(same, again)
-
-	if same.Code != http.StatusNotModified || same.Body.Len() != 0 ||
-		same.Header().Get("ETag") != tag {
-		t.Errorf("unchanged: %d, %d bytes, ETag %q", same.Code, same.Body.Len(),
-			same.Header().Get("ETag"))
-	}
-
-	// Only the reviewer who turned the adds on follows.
-	if !slices.Equal(out.Followers, []string{"d-1"}) {
-		t.Errorf("followers %v", out.Followers)
-	}
-
-	if len(out.Items) == 1 && (len(out.Items[0].Images) != 1 ||
-		!strings.HasSuffix(out.Items[0].Images[0], "cota/anger.webp")) {
-		t.Errorf("images %v", out.Items[0].Images)
 	}
 }
 

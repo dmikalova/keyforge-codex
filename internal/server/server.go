@@ -47,8 +47,8 @@ type Options struct {
 	// BotSecret is the bearer secret of the Discord bot for the bot API.
 	// Empty turns the API off.
 	BotSecret string
-	// LoginSecret is the bearer secret of the login service API. The bot
-	// verdicts need it to find the user of a Discord account.
+	// LoginSecret is the bearer secret of the login service API. The
+	// roles check and the Discord followers need it.
 	LoginSecret string
 	// DiscordUsers finds the user of a Discord account. Nil is Auth.
 	DiscordUsers DiscordUsers
@@ -91,7 +91,9 @@ type Server struct {
 	// aaForget drops the kept live source of a page after a save.
 	aaForget func(key string)
 	users    liveUsers
-	docs     Documents
+	// similar keeps the closest other record of the bot items.
+	similar similarCache
+	docs    Documents
 	// timing is the published Comprehensive Timing Chart, or nil.
 	timing atomic.Pointer[docState]
 	// accountData checks the calls of the login service to the account
@@ -101,10 +103,9 @@ type Server struct {
 	counts exportCounts
 }
 
-// DiscordUsers finds the user of a Discord account, the Discord accounts
-// of a role and the users of a role: client.Client does.
+// DiscordUsers finds a user by login ID and the users of a role:
+// client.Client does.
 type DiscordUsers interface {
-	DiscordUser(ctx context.Context, secret, discordID string) (client.ServiceUser, error)
 	UserByID(ctx context.Context, secret, userID string) (client.ServiceUser, error)
 	RoleUsers(ctx context.Context, secret, role string) ([]client.ServiceUser, error)
 }
