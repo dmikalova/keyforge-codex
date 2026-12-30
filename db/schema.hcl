@@ -390,13 +390,6 @@ table "ruling_reviews" {
     null = true
   }
 
-  // Unused: the bot no longer takes verdicts from Discord reactions, and no
-  // code reads or writes this column. A later change drops it.
-  column "discord_id" {
-    type = text
-    null = true
-  }
-
   column "created_at" {
     type    = timestamptz
     null    = false
