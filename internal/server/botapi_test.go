@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -57,6 +56,7 @@ const (
 	botWithdrawn = "00000000-0000-4000-8000-00000000000d"
 	botGone      = "00000000-0000-4000-8000-00000000000e"
 	botOriginal  = "00000000-0000-4000-8000-00000000000f"
+	botReimport  = "00000000-0000-4000-8000-000000000010"
 )
 
 func botSetup(t *testing.T) (Options, fakeRulings) {
@@ -79,7 +79,7 @@ func botSetup(t *testing.T) (Options, fakeRulings) {
 		return rulings.Ruling{
 			ID: id, Kind: "commentary", Status: status, Revisions: 2, First: first,
 			Latest: rulings.Revision{
-				Number: 2, Change: change, AuthorName: "Ann",
+				Number: 2, Change: change, AuthorName: "Ann", AuthorID: "u-ann",
 				Content: rulings.Content{Question: "Other " + id, Answer: "Ended."},
 			},
 		}
@@ -166,6 +166,13 @@ func botSetup(t *testing.T) (Options, fakeRulings) {
 			},
 		},
 	}
+
+	// Published by the review, then Archon Arcana changed the text: the newest
+	// revision is an import, with no author and no approvals.
+	reimported := ended(botReimport, rulings.StatusPublished, rulings.ChangeImport)
+	reimported.Revisions, reimported.Latest.Number = 3, 3
+	reimported.Latest.AuthorID, reimported.Latest.AuthorName = "", ""
+	store.list = append(store.list, reimported)
 
 	snap := cards.NewSnapshot(&card.Dataset{Cards: []card.Card{{
 		ID: "anger", Title: "Anger",
@@ -313,7 +320,7 @@ func TestBotEnded(t *testing.T) {
 	// The open posts of four endings, one that is deleted for good, and the
 	// legacy posts: one ended ruling and one that still waits.
 	got, rec := botCall(t, on, `{"servers":[],"open":["`+strings.Join([]string{
-		botCancelled, botMerged, botDeleted, botWithdrawn, botGone, botAsked,
+		botCancelled, botMerged, botDeleted, botWithdrawn, botGone, botAsked, botReimport,
 	}, `","`)+`"],"legacy":["`+botPublished+`","`+botWaiting+`"]}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
@@ -325,7 +332,7 @@ func TestBotEnded(t *testing.T) {
 		botMerged:    {"merged", "merge"},
 		botDeleted:   {"deleted", "delete"},
 		botWithdrawn: {"withdrawn", "withdraw"},
-		botGone:      {"cancelled", "new"},
+		botReimport:  {"published", "edit"},
 	}
 
 	if len(got.Ended) != len(want) {
@@ -350,11 +357,14 @@ func TestBotEnded(t *testing.T) {
 		t.Errorf("the published item %+v", e)
 	}
 
-	// The ruling that is deleted for good is a bare item that has the lists
-	// of the contract.
-	if b, _ := json.Marshal(got.Ended[botGone]); !bytes.Contains(b, []byte(`"asks":[]`)) ||
-		!bytes.Contains(b, []byte(`"cards":[]`)) {
-		t.Errorf("the bare item %s", b)
+	// A ruling that is deleted for good has no item. The old closed map has
+	// no status for it either.
+	if _, ok := got.Ended[botGone]; ok {
+		t.Error("a ruling that does not exist is ended")
+	}
+
+	if _, ok := got.Closed[botGone]; ok {
+		t.Error("a ruling that does not exist has a status")
 	}
 
 	// An item that waits is not ended, also as a legacy ruling.
@@ -391,13 +401,27 @@ func TestBotEnded(t *testing.T) {
 }
 
 func TestBotLegacyLimit(t *testing.T) {
-	on, _ := botSetup(t)
+	on, store := botSetup(t)
 
 	ids := make([]string, 0, 30)
 	for i := range 30 {
-		ids = append(ids, `"00000000-0000-4000-8000-0000000001`+string(rune('0'+i/10))+
-			string(rune('0'+i%10))+`"`)
+		id := "00000000-0000-4000-8000-0000000001" + string(
+			rune(0x30+i/10),
+		) + string(
+			rune(0x30+i%10),
+		)
+		store.list = append(store.list, rulings.Ruling{
+			ID:        id,
+			Kind:      "commentary",
+			Status:    rulings.StatusWithdrawn,
+			Revisions: 1,
+			First:     rulings.ChangeNew,
+			Latest:    rulings.Revision{Number: 1, Change: rulings.ChangeWithdraw},
+		})
+		ids = append(ids, `"`+id+`"`)
 	}
+
+	on.Rulings = store
 
 	got, rec := botCall(t, on, `{"legacy":[`+strings.Join(ids, ",")+`]}`)
 	if rec.Code != http.StatusOK || len(got.Ended) != maxLegacy {

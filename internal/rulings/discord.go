@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -17,46 +19,66 @@ type Post struct {
 	Open bool
 }
 
+// MaxPosts is the most posts that one report saves. The rest are dropped.
+const MaxPosts = 2000
+
+// snowflake matches a Discord ID: only digits, at most 20.
+var snowflake = regexp.MustCompile(`^[0-9]{1,20}$`)
+
 // SavePosts saves the posts that the bot reports, one for each server and
-// ruling: the newest thread, which is the last one of the list. It writes
-// only the posts that differ from the last save, so the poll of each minute
-// writes nothing.
+// ruling: the newest thread, which is the last one of the list. It keeps
+// the first MaxPosts posts and only the ones with Discord IDs and the ID of
+// a ruling. One statement writes the posts that differ from the saved ones,
+// so a report without a change writes no row.
 func (s *Store) SavePosts(ctx context.Context, posts []Post) error {
-	last := make(map[[2]string]Post, len(posts))
+	posts = posts[:min(len(posts), MaxPosts)]
+
+	// A later post of the same server and ruling replaces the earlier one:
+	// one statement cannot change a row twice.
+	index := make(map[[2]string]int, len(posts))
+
+	var guilds, rulingIDs, threads []string
+
+	var opens []bool
 
 	for _, p := range posts {
-		if p.GuildID != "" && p.ThreadID != "" && IsUUID(p.RulingID) {
-			last[[2]string{p.GuildID, p.RulingID}] = p
-		}
-	}
-
-	s.postsMu.Lock()
-	defer s.postsMu.Unlock()
-
-	for key, p := range last {
-		if old, ok := s.posts[key]; ok && old == p {
+		if !snowflake.MatchString(p.GuildID) || !snowflake.MatchString(p.ThreadID) ||
+			!IsUUID(p.RulingID) {
 			continue
 		}
 
-		// A ruling that is gone makes the select empty, so no row is
-		// written; the next report tries it again.
-		_, err := s.db.Exec(ctx,
-			`INSERT INTO keyforge_codex.discord_posts (guild_id, ruling_id, thread_id, open)
-			 SELECT $1, id, $3, $4 FROM keyforge_codex.rulings WHERE id = $2
-			 ON CONFLICT (guild_id, ruling_id) DO UPDATE
-			   SET thread_id = EXCLUDED.thread_id, open = EXCLUDED.open, updated_at = now()
-			   WHERE discord_posts.thread_id IS DISTINCT FROM EXCLUDED.thread_id
-			      OR discord_posts.open IS DISTINCT FROM EXCLUDED.open`,
-			p.GuildID, p.RulingID, p.ThreadID, p.Open)
-		if err != nil {
-			return fmt.Errorf("save a Discord post: %w", err)
+		key := [2]string{p.GuildID, strings.ToLower(p.RulingID)}
+		if i, ok := index[key]; ok {
+			threads[i], opens[i] = p.ThreadID, p.Open
+
+			continue
 		}
 
-		if s.posts == nil {
-			s.posts = map[[2]string]Post{}
-		}
+		index[key] = len(guilds)
+		guilds = append(guilds, p.GuildID)
+		rulingIDs = append(rulingIDs, key[1])
+		threads = append(threads, p.ThreadID)
+		opens = append(opens, p.Open)
+	}
 
-		s.posts[key] = p
+	if len(guilds) == 0 {
+		return nil
+	}
+
+	// The join drops a ruling that is gone.
+	_, err := s.db.Exec(ctx,
+		`INSERT INTO keyforge_codex.discord_posts (guild_id, ruling_id, thread_id, open)
+		 SELECT p.guild_id, p.ruling_id, p.thread_id, p.open
+		 FROM unnest($1::text[], $2::uuid[], $3::text[], $4::boolean[])
+		        AS p(guild_id, ruling_id, thread_id, open)
+		 JOIN keyforge_codex.rulings r ON r.id = p.ruling_id
+		 ON CONFLICT (guild_id, ruling_id) DO UPDATE
+		   SET thread_id = EXCLUDED.thread_id, open = EXCLUDED.open, updated_at = now()
+		   WHERE (discord_posts.open, discord_posts.thread_id)
+		         IS DISTINCT FROM (EXCLUDED.open, EXCLUDED.thread_id)`,
+		guilds, rulingIDs, threads, opens)
+	if err != nil {
+		return fmt.Errorf("save the Discord posts: %w", err)
 	}
 
 	return nil

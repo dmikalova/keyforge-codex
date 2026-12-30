@@ -53,12 +53,12 @@ func TestDiscordPosts(t *testing.T) {
 	// The last post of a server and ruling is the newest thread. A post
 	// without a thread, a bad ruling ID and an unknown ruling save nothing.
 	err = s.SavePosts(ctx, []Post{
-		{GuildID: "g1", RulingID: id, ThreadID: "old", Open: true},
-		{GuildID: "g1", RulingID: id, ThreadID: "t1", Open: false},
-		{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: true},
-		{GuildID: "g1", RulingID: id},
-		{GuildID: "g1", RulingID: "nope", ThreadID: "t3"},
-		{GuildID: "g1", RulingID: "00000000-0000-4000-8000-000000000000", ThreadID: "t4"},
+		{GuildID: "111", RulingID: id, ThreadID: "900", Open: true},
+		{GuildID: "111", RulingID: id, ThreadID: "1001", Open: false},
+		{GuildID: "222", RulingID: id, ThreadID: "1002", Open: true},
+		{GuildID: "111", RulingID: id},
+		{GuildID: "111", RulingID: "nope", ThreadID: "1003"},
+		{GuildID: "111", RulingID: "00000000-0000-4000-8000-000000000000", ThreadID: "1004"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,8 @@ func TestDiscordPosts(t *testing.T) {
 
 	// An open post comes first, in any server.
 	p, ok, err := s.DiscordPost(ctx, id)
-	if err != nil || !ok || p != (Post{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: true}) {
+	if err != nil || !ok ||
+		p != (Post{GuildID: "222", RulingID: id, ThreadID: "1002", Open: true}) {
 		t.Fatalf("the open post %+v, %v, %v", p, ok, err)
 	}
 
@@ -84,17 +85,10 @@ func TestDiscordPosts(t *testing.T) {
 	}
 
 	same := []Post{
-		{GuildID: "g1", RulingID: id, ThreadID: "t1", Open: false},
-		{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: true},
+		{GuildID: "111", RulingID: id, ThreadID: "1001", Open: false},
+		{GuildID: "222", RulingID: id, ThreadID: "1002", Open: true},
 	}
 	if err := s.SavePosts(ctx, same); err != nil {
-		t.Fatal(err)
-	}
-
-	// A second store has no memory of the first report: the SQL condition
-	// alone keeps the row as it is.
-	other := &Store{db: s.db}
-	if err := other.SavePosts(ctx, same); err != nil {
 		t.Fatal(err)
 	}
 
@@ -107,9 +101,12 @@ func TestDiscordPosts(t *testing.T) {
 
 	// A closed post changes its row; a newer thread replaces the old one,
 	// and the post that changed last comes first when no post is open.
-	err = s.SavePosts(ctx, []Post{{GuildID: "g2", RulingID: id, ThreadID: "t2", Open: false}})
+	err = s.SavePosts(ctx, []Post{{GuildID: "222", RulingID: id, ThreadID: "1002", Open: false}})
 	if err == nil {
-		err = s.SavePosts(ctx, []Post{{GuildID: "g1", RulingID: id, ThreadID: "t5", Open: false}})
+		err = s.SavePosts(
+			ctx,
+			[]Post{{GuildID: "111", RulingID: id, ThreadID: "1005", Open: false}},
+		)
 	}
 
 	if err != nil {
@@ -117,7 +114,7 @@ func TestDiscordPosts(t *testing.T) {
 	}
 
 	p, ok, err = s.DiscordPost(ctx, id)
-	if err != nil || !ok || p.ThreadID != "t5" || p.Open {
+	if err != nil || !ok || p.ThreadID != "1005" || p.Open {
 		t.Fatalf("the newest closed post %+v, %v, %v", p, ok, err)
 	}
 
@@ -171,5 +168,61 @@ func TestAskedAndMany(t *testing.T) {
 	many, err := s.Many(ctx, []string{"not-an-id", id})
 	if err != nil || len(many) != 1 || many[0].ID != id {
 		t.Fatalf("many %+v, %v", many, err)
+	}
+}
+
+func TestSavePostsLimits(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+
+	if _, err := s.Import(ctx, []Imported{draft("sheet:31")}); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := s.List(ctx, Filter{Text: "A note on sheet:31"})
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list %+v, %v", list, err)
+	}
+
+	id := list[0].ID
+	rows := func() int {
+		var n int
+		if err := s.db.QueryRow(ctx,
+			`SELECT count(*) FROM keyforge_codex.discord_posts`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+
+		return n
+	}
+
+	// An ID that is not a Discord snowflake saves nothing.
+	bad := []Post{
+		{GuildID: "g1", RulingID: id, ThreadID: "1001"},
+		{GuildID: "111", RulingID: id, ThreadID: "t1"},
+		{GuildID: "111", RulingID: id, ThreadID: "1001; drop table x"},
+		{GuildID: "111", RulingID: id, ThreadID: "123456789012345678901"},
+		{GuildID: "", RulingID: id, ThreadID: "1001"},
+	}
+	if err := s.SavePosts(ctx, bad); err != nil || rows() != 0 {
+		t.Fatalf("bad IDs: %d rows, %v", rows(), err)
+	}
+
+	// Only the first MaxPosts posts count: a valid post after them is dropped.
+	many := make([]Post, MaxPosts, MaxPosts+1)
+	for i := range many {
+		many[i] = Post{GuildID: "x", RulingID: id, ThreadID: "1"}
+	}
+
+	many = append(many, Post{GuildID: "111", RulingID: id, ThreadID: "1001"})
+	if err := s.SavePosts(ctx, many); err != nil || rows() != 0 {
+		t.Fatalf("over the limit: %d rows, %v", rows(), err)
+	}
+
+	// The post at the limit is kept, and a 20-digit ID passes.
+	many = many[:MaxPosts-1]
+	many = append(many, Post{GuildID: "12345678901234567890", RulingID: id, ThreadID: "1001"})
+
+	if err := s.SavePosts(ctx, many); err != nil || rows() != 1 {
+		t.Fatalf("at the limit: %d rows, %v", rows(), err)
 	}
 }

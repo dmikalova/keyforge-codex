@@ -389,12 +389,8 @@ func (s *Server) endedItems(
 	for _, id := range ids {
 		ru, ok := byID[id]
 		if !ok {
-			// The ruling is deleted for good: nobody can read it.
-			out.Ended[id] = Assessment{
-				ID: id, Outcome: outcomeCancelled, Needed: rulings.JudgeApprovals,
-				Cards: []string{}, Images: []string{}, Approvers: []string{}, Asks: []BotAsk{},
-				Change: "new",
-			}
+			// The ruling is deleted for good: it has no item. The bot sees no
+			// answer for it and closes the post with a generic note.
 
 			continue
 		}
@@ -422,8 +418,9 @@ func (s *Server) endedItems(
 }
 
 // outcomeOf says how the ruling ended. A published ruling counts as
-// published when its newest revision came from the review or from an
-// import. A discarded edit leaves a newest revision that nobody approved.
+// published when its newest revision has no author (an import of Archon
+// Arcana) or has the approvals of the review. An authored revision without
+// approvals is the text that a discard or a reopen restored: cancelled.
 func outcomeOf(ru rulings.Ruling, prog rulings.Progress) string {
 	switch ru.Status {
 	case rulings.StatusDuplicate:
@@ -433,7 +430,7 @@ func outcomeOf(ru rulings.Ruling, prog rulings.Progress) string {
 	case rulings.StatusWithdrawn:
 		return outcomeWithdrawn
 	case rulings.StatusPublished:
-		if ru.Latest.Change == rulings.ChangeImport ||
+		if ru.Latest.AuthorID == "" ||
 			len(ru.Approvers) >= rulings.JudgeApprovals ||
 			prog.Publisher != "" {
 			return outcomePublished
