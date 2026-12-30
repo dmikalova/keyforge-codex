@@ -238,7 +238,7 @@ func settingsServers(servers []ServerItem) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<section id=\"servers\"><h2>Discord servers</h2><p class=\"small\">The bot posts the rulings that wait for review in the forum channel named <code>Codex Manager</code> (or <code>assessments</code>) of each server that is on. It posts at most 5 at a time and checks once a minute. A server needs the forum and must let the bot post in it.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<section id=\"servers\"><h2>Discord servers</h2><p class=\"small\">The bot posts the rulings that wait for review in the forum channel named <code>Codex Manager</code> of each server that is on. It posts at most 5 at a time and checks once a minute. A server needs the forum and must let the bot post in it.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

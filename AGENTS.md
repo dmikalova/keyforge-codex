@@ -87,7 +87,7 @@ stub in `accountStubs` for a new live URL of a page.
   reviewer writes its wording, which makes it a draft. A flagged ruling
   keeps its published text until an edit is published.
 - **Admins turn the Discord servers on.** The bot posts in the forum named
-  Codex Manager (or `assessments`; case, spaces and dashes do not matter) of
+  Codex Manager (`codex-manager`; case, spaces and dashes do not matter) of
   a server that is on, at most 5 at a time. The bot posts its servers, the
   rulings of its open posts (`open`), the rulings of closed posts that it
   rewrites (`legacy`, at most 25) and its posts (`posts`) to
