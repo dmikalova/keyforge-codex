@@ -86,7 +86,9 @@ stub in `accountStubs` for a new live URL of a page.
   brought up with a comment (change `flag`). It is not in the queue. Any
   reviewer writes its wording, which makes it a draft. A flagged ruling
   keeps its published text until an edit is published.
-- **Admins turn the Discord servers on.** The bot posts its servers, the
+- **Admins turn the Discord servers on.** The bot posts in the forum named
+  Codex Manager (or `assessments`; case, spaces and dashes do not matter) of
+  a server that is on, at most 5 at a time. The bot posts its servers, the
   rulings of its open posts (`open`), the rulings of closed posts that it
   rewrites (`legacy`, at most 25) and its posts (`posts`) to
   `POST /api/bot/assessments`. The answer has the servers with the
@@ -99,7 +101,8 @@ stub in `accountStubs` for a new live URL of a page.
   which depends on the request. The bot sends it back in `If-None-Match`,
   and an unchanged answer is a 304 with no body. The item text comes from
   the view models of the review page (`web.NewRulingItem`), so the posts say
-  what the page says. The bot has no verdict path: a verdict comes only
+  what the page says (`sources` has each source with its link, and `source`
+  and `source_url` stay for the bot of before). The bot has no verdict path: a verdict comes only
   from the site, and Discord reactions count for nothing.
 - **The record page links to the Discord post.** The bot reports its posts,
   and `Store.SavePosts` keeps the newest thread of each server and ruling in

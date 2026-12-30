@@ -492,3 +492,48 @@ func TestDiscordLink(t *testing.T) {
 		t.Error("a ruling without a post has the link")
 	}
 }
+
+func TestBotSources(t *testing.T) {
+	on, store := botSetup(t)
+
+	// A record citation (a path), a plain text and a link, in this order.
+	store.list[0].Latest.AASource = "[[record:" + botOriginal + "|The original]] • " +
+		"Rulebook page 3 • https://example.com/p"
+	on.Rulings = store
+
+	got, _ := botCall(t, on, `{}`)
+
+	var w Assessment
+
+	for i := range got.Items {
+		it := &got.Items[i]
+		if it.ID == botWaiting {
+			w = *it
+		}
+	}
+
+	// The order of the record facts: the plain name first, then the record.
+	// A bare address is text, as the page shows it.
+	want := []BotSource{
+		{Text: "Rulebook page 3", URL: ""},
+		{Text: "The original", URL: siteURL + "/manage/review/" + botOriginal},
+		{Text: "https://example.com/p", URL: ""},
+	}
+	if !slices.Equal(w.Sources, want) {
+		t.Errorf("sources %+v, want %+v", w.Sources, want)
+	}
+
+	// The old fields stay: the texts joined, and the first link.
+	if w.Source != "Rulebook page 3 • The original • https://example.com/p" ||
+		w.SourceURL != siteURL+"/manage/review/"+botOriginal {
+		t.Errorf("source %q, %q", w.Source, w.SourceURL)
+	}
+
+	// A ruling without a source has an empty list, not null.
+	for i := range got.Items {
+		it := &got.Items[i]
+		if it.ID == botAsked && it.Sources == nil {
+			t.Error("a ruling without a source has null sources")
+		}
+	}
+}

@@ -311,14 +311,14 @@ func OverviewPage(v PageView, o OverviewView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, " judge approvals of its newest revision. A new revision needs new approvals. A request for changes takes the draft out of the queue until somebody writes a new revision.</li><li><strong>Publish.</strong> The last judge approval publishes the draft.</li><li><strong>Change it later.</strong> To change a published ruling, write a new revision. The published text stays live until the new revision is published. The review can also withdraw a ruling, delete it, or merge it into another ruling as a duplicate.</li></ol><p class=\"small\">Keep the FAQ of the master rulebook word for word: Codex takes no wording change for it. The rulings import reads Archon Arcana, and a ruling that changed there publishes at once.</p><h3>Discord</h3><p>The bot posts each draft that waits for review in the <code>assessments</code> forum of each Discord server that an admin turned on. Each post has the text of the review, and a link to the record, where a judge gives a verdict. The record page links back to the post. In <a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, " judge approvals of its newest revision. A new revision needs new approvals. A request for changes takes the draft out of the queue until somebody writes a new revision.</li><li><strong>Publish.</strong> The last judge approval publishes the draft.</li><li><strong>Change it later.</strong> To change a published ruling, write a new revision. The published text stays live until the new revision is published. The review can also withdraw a ruling, delete it, or merge it into another ruling as a duplicate.</li></ol><p class=\"small\">Keep the FAQ of the master rulebook word for word: Codex takes no wording change for it. The rulings import reads Archon Arcana, and a ruling that changed there publishes at once.</p><h3>Discord</h3><p>The bot posts each draft that waits for review in the <code>Codex Manager</code> (or <code>assessments</code>) forum of each Discord server that an admin turned on. Each post has the text of the review, and a link to the record, where a judge gives a verdict. The record page links back to the post. In <a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var19 string
 				templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(SettingsPath)).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `overview.templ`, Line: 83, Col: 313}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `overview.templ`, Line: 83, Col: 345}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
 				if templ_7745c5c3_Err != nil {

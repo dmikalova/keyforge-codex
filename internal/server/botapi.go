@@ -99,6 +99,8 @@ type Assessment struct {
 	// record facts show it.
 	Source    string `json:"source"`
 	SourceURL string `json:"source_url"`
+	// Sources are the sources one by one, in the order of the record facts.
+	Sources []BotSource `json:"sources"`
 	// Similar is the highest percent of the same words with another record,
 	// and SimilarURL that record. Ended items have none.
 	Similar    int    `json:"similar"`
@@ -107,6 +109,13 @@ type Assessment struct {
 	OriginalURL string `json:"original_url"`
 	// Outcome is how an ended ruling ended. Only Ended has it.
 	Outcome string `json:"outcome,omitempty"`
+}
+
+// BotSource is one source of the newest revision: its text and its link,
+// or "" for a source without a link.
+type BotSource struct {
+	Text string `json:"text"`
+	URL  string `json:"url"`
 }
 
 // BotAsk is an open ask for changes: who asked and their note.
@@ -488,6 +497,11 @@ func (s *Server) assessment(
 		Asks:        make([]BotAsk, 0, len(asks)),
 		Source:      source,
 		SourceURL:   absURL(sourceURL),
+		Sources:     make([]BotSource, 0, len(item.Latest.Sources)),
+	}
+
+	for _, src := range item.Latest.Sources {
+		a.Sources = append(a.Sources, BotSource{Text: src.Text, URL: absURL(src.URL)})
 	}
 
 	if a.Note == "" {
