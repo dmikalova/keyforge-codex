@@ -124,8 +124,9 @@ func TestAgenticAfterDrafts(t *testing.T) {
 		t.Error("the queue shows an agentic proposal before a draft")
 	}
 
-	if !strings.Contains(b, "2 records wait for you.") ||
-		!strings.Contains(b, "Agentic proposals come last.") {
-		t.Error("the queue count leaves out the agentic proposals")
+	// The queue page has no count paragraph. The agentic step has its own.
+	if strings.Contains(b, "records wait for you") ||
+		strings.Contains(b, "Agentic proposals come last.") {
+		t.Error("the queue still has the count paragraph")
 	}
 }

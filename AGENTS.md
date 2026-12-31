@@ -115,7 +115,8 @@ stub in `accountStubs` for a new live URL of a page.
 - **The record page links to the Discord post.** The bot reports its posts,
   and `Store.SavePosts` keeps the newest thread of each server and ruling in
   `discord_posts`. It writes only a changed post. The record page and the
-  queue show "Discuss on Discord" (`RulingView.DiscordURL`), the open post
+  queue show a "Discord Thread" button in the head of the record card
+  (`RulingItem.DiscordURL`, `discordButton`), the open post
   first.
 - **The store tests make their own database.** Each run starts a throwaway
   Postgres in Docker with `db/schema.hcl` applied, and removes it at the end
@@ -229,7 +230,8 @@ stub in `accountStubs` for a new live URL of a page.
   them from `kfui.NewSite`. Change the house themes in keyforge-ui, and the
   components in mklv-ui.
 - **Use theme roles for colors.** The CSS uses roles such as
-  `var(--surface)`, so each theme works in dark and light mode.
+  `var(--surface)`, so each theme works in dark and light mode. The Discord
+  button is the one exception: it keeps the brand blurple (`.discord-button`).
 - **The Discord webhook URL is a credential.** It never appears in a log or
   an error.
 

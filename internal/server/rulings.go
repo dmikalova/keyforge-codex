@@ -455,7 +455,7 @@ func (s *Server) rulingView(
 	if p, ok, err := s.rulings.DiscordPost(ctx, ru.ID); err != nil {
 		s.log.Warn("read the Discord post", "error", err)
 	} else if ok {
-		out.DiscordURL = web.DiscordPostURL(p.GuildID, p.ThreadID)
+		out.Item.DiscordURL = web.DiscordPostURL(p.GuildID, p.ThreadID)
 	}
 
 	return out, nil

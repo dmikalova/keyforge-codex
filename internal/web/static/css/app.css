@@ -1999,3 +1999,36 @@ a.source-file img,
   height: auto;
   margin: 0 auto;
 }
+
+/* The thread button of a record head: the blurple of the brand, with white
+   text (4.6:1), darker on a hover (6.4:1). The colors are the brand's, so
+   they stay the same in each theme and mode. */
+.discord-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #5865f2;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.discord-button:visited,
+.discord-button:hover,
+.discord-button:focus-visible {
+  color: #fff;
+}
+
+.discord-button:hover {
+  background: #4752c4;
+}
+
+.discord-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #4752c4;
+}

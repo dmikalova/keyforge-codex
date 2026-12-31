@@ -395,6 +395,9 @@ type RulingItem struct {
 	// Similar is the percent of the words that the ruling shares with the
 	// ruling of the page, when it is at least rulings.SimilarAt, or 0.
 	Similar int
+	// DiscordURL is the Discord thread of the ruling, or "". Only the pages
+	// that read the posts of the rulings set it.
+	DiscordURL string
 }
 
 // EditLabel names the edit button and form: "Edit draft" for a new ruling
@@ -556,8 +559,6 @@ type RulingView struct {
 	// another ruling.
 	Mergeable bool
 	Tabs      Tabs
-	// DiscordURL is the Discord forum post of the ruling, or "".
-	DiscordURL string
 }
 
 // DiscordPostURL is the address of a Discord forum post.

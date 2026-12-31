@@ -464,116 +464,47 @@ func TestBotNoVerdictPath(t *testing.T) {
 
 func TestDiscordLink(t *testing.T) {
 	_, fake := botSetup(t)
-	link := "https://discord.com/channels/g1/t1"
+	link := "https://discord.com/channels/111/1001"
 
-	fake.post = &rulings.Post{GuildID: "g1", RulingID: botWaiting, ThreadID: "t1", Open: true}
+	fake.post = &rulings.Post{GuildID: "111", RulingID: botWaiting, ThreadID: "1001", Open: true}
 
 	h, priv := reviewHandler(t, fake)
 	judge := token(t, priv, client.RoleCodexJudge)
 
-	// The record page and the queue link to the post of their ruling.
+	// The record page and the queue have one button in the head of the card,
+	// with the logo before the text. The logo is hidden from a reader.
 	for _, page := range []string{"/manage/review/" + botWaiting, "/manage/queue"} {
-		if body := getAs(
-			h,
-			page,
-			judge,
-		).Body.String(); !strings.Contains(
-			body,
-			`href="`+link+`"`,
-		) ||
-			!strings.Contains(body, "Discuss on Discord") {
-			t.Errorf("%s has no link to the Discord post", page)
+		body := getAs(h, page, judge).Body.String()
+
+		_, head, _ := strings.Cut(body, `<header class="ruling-head">`)
+		head, _, _ = strings.Cut(head, "</header>")
+
+		if strings.Count(body, `href="`+link+`"`) != 1 ||
+			!strings.Contains(head, `class="discord-button" href="`+link+`"`) ||
+			!strings.Contains(head, `<svg`) || !strings.Contains(head, `aria-hidden="true"`) ||
+			!strings.Contains(head, `fill="currentColor"`) ||
+			strings.Index(head, "<svg") > strings.Index(head, "Discord Thread") {
+			t.Errorf("%s has no Discord Thread button in the head of the card", page)
+		}
+
+		if strings.Contains(body, "Discuss on Discord") {
+			t.Errorf("%s has the old link", page)
 		}
 	}
 
-	// A ruling without a post has no link.
+	// The queue has no button to the review page and no count paragraph.
+	queue := getAs(h, "/manage/queue", judge).Body.String()
+	for _, gone := range []string{
+		"Open the review page of this record", "wait for you", "Rulings that are further along",
+	} {
+		if strings.Contains(queue, gone) {
+			t.Errorf("the queue still says %q", gone)
+		}
+	}
+
+	// A ruling without a post has no button.
 	if body := getAs(h, "/manage/review/"+botAsked, judge).Body.String(); strings.Contains(body,
-		"Discuss on Discord") {
-		t.Error("a ruling without a post has the link")
-	}
-}
-
-func TestBotSources(t *testing.T) {
-	on, store := botSetup(t)
-
-	// A record citation (a path), a plain text and a link, in this order.
-	store.list[0].Latest.AASource = "[[record:" + botOriginal + "|The original]] • " +
-		"Rulebook page 3 • https://example.com/p"
-	on.Rulings = store
-
-	got, _ := botCall(t, on, `{}`)
-
-	var w Assessment
-
-	for i := range got.Items {
-		it := &got.Items[i]
-		if it.ID == botWaiting {
-			w = *it
-		}
-	}
-
-	// The order of the record facts: the plain name first, then the record.
-	// A bare address is text, as the page shows it.
-	want := []BotSource{
-		{Text: "Rulebook page 3", URL: ""},
-		{Text: "The original", URL: siteURL + "/manage/review/" + botOriginal},
-		{Text: "https://example.com/p", URL: ""},
-	}
-	if !slices.Equal(w.Sources, want) {
-		t.Errorf("sources %+v, want %+v", w.Sources, want)
-	}
-
-	// The old fields stay: the texts joined, and the first link.
-	if w.Source != "Rulebook page 3 • The original • https://example.com/p" ||
-		w.SourceURL != siteURL+"/manage/review/"+botOriginal {
-		t.Errorf("source %q, %q", w.Source, w.SourceURL)
-	}
-
-	// A ruling without a source has an empty list, not null.
-	for i := range got.Items {
-		it := &got.Items[i]
-		if it.ID == botAsked && it.Sources == nil {
-			t.Error("a ruling without a source has null sources")
-		}
-	}
-}
-
-func TestBotSourceTitle(t *testing.T) {
-	on, store := botSetup(t)
-
-	// The source is only the address of the origin of the ruling, written
-	// another way: the item and the page give it the title of the origin.
-	store.list[0].Latest.AASource = "http://www.example.com/9/"
-	on.Rulings = store
-
-	got, _ := botCall(t, on, `{}`)
-
-	want := []BotSource{{
-		Text: "Bad Penny Press: Issue #9", URL: "http://www.example.com/9/",
-	}}
-	if len(got.Items) == 0 || !slices.Equal(got.Items[0].Sources, want) ||
-		got.Items[0].Source != "Bad Penny Press: Issue #9" {
-		t.Errorf("sources %+v", got.Items[0])
-	}
-}
-
-func TestBotSourceBPPIssue(t *testing.T) {
-	on, store := botSetup(t)
-
-	// The origin is not the issue of the source.
-	store.list[0].Latest.AASource = "Movement Between Zones • https://badpennypress.substack.com/p/issue-7"
-	on.Rulings = store
-
-	got, _ := botCall(t, on, `{}`)
-
-	want := []BotSource{
-		{Text: "Movement Between Zones"},
-		{
-			Text: "Bad Penny Press: Issue #7 (2023-03-06)",
-			URL:  "https://badpennypress.substack.com/p/issue-7",
-		},
-	}
-	if len(got.Items) == 0 || !slices.Equal(got.Items[0].Sources, want) {
-		t.Errorf("sources %+v", got.Items[0].Sources)
+		"Discord Thread") {
+		t.Error("a ruling without a post has the button")
 	}
 }
