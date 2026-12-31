@@ -556,3 +556,24 @@ func TestBotSourceTitle(t *testing.T) {
 		t.Errorf("sources %+v", got.Items[0])
 	}
 }
+
+func TestBotSourceBPPIssue(t *testing.T) {
+	on, store := botSetup(t)
+
+	// The origin is not the issue of the source.
+	store.list[0].Latest.AASource = "Movement Between Zones • https://badpennypress.substack.com/p/issue-7"
+	on.Rulings = store
+
+	got, _ := botCall(t, on, `{}`)
+
+	want := []BotSource{
+		{Text: "Movement Between Zones"},
+		{
+			Text: "Bad Penny Press: Issue #7 (2023-03-06)",
+			URL:  "https://badpennypress.substack.com/p/issue-7",
+		},
+	}
+	if len(got.Items) == 0 || !slices.Equal(got.Items[0].Sources, want) {
+		t.Errorf("sources %+v", got.Items[0].Sources)
+	}
+}

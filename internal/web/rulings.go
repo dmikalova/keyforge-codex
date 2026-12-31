@@ -1763,41 +1763,28 @@ func matchCount(n int) string {
 	return itoa(n) + " records match."
 }
 
-// titleSources gives the title of the origin to each source that is only
-// the address of the origin: a source with no text, or whose text is the
-// address, such as a Bad Penny Press link. The address stays as its link.
+// titleSources gives a title to each source that is only an address: a
+// source with no text, or whose text is the address. The title is the one of
+// the origin when the address is the address of the origin, else the one of
+// the Bad Penny Press issue at the address. The address stays as its link.
 func titleSources(items []SourceItem, o rulings.Origin) {
-	if o.Title == "" || o.URL == "" {
-		return
-	}
-
 	for i := range items {
 		it := &items[i]
 
 		addr := cmp.Or(it.URL, it.Text)
-		if (it.Text != "" && it.Text != addr) || !sameAddress(addr, o.URL) {
+		if it.Text != "" && it.Text != addr {
 			continue
 		}
 
-		it.Text, it.URL = o.Title, addr
-	}
-}
-
-// sameAddress reports whether two http(s) addresses name the same page,
-// ignoring the scheme, "www." and a trailing slash.
-func sameAddress(a, b string) bool {
-	norm := func(s string) (string, bool) {
-		u, err := url.Parse(strings.TrimSpace(s))
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return "", false
+		title, ok := "", false
+		if o.Title != "" && rulings.SameAddress(addr, o.URL) {
+			title, ok = o.Title, true
+		} else {
+			title, ok = rulings.BPPTitle(addr)
 		}
 
-		return strings.TrimPrefix(strings.ToLower(u.Host), "www.") +
-			strings.TrimSuffix(u.EscapedPath(), "/") + "?" + u.RawQuery, true
+		if ok {
+			it.Text, it.URL = title, addr
+		}
 	}
-
-	na, ok := norm(a)
-	nb, ok2 := norm(b)
-
-	return ok && ok2 && na == nb
 }

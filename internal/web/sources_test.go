@@ -62,16 +62,17 @@ func TestTitleSources(t *testing.T) {
 		URL:   "https://badpennypress.substack.com/p/issue-43",
 	}
 	title := o.Title
+	title44, _ := rulings.BPPTitle("https://badpennypress.substack.com/p/issue-44")
 	addr := o.URL
 
 	items := []SourceItem{
 		{Text: "http://www.badpennypress.substack.com/p/issue-43/"}, // a bare address
-		{Text: addr, URL: addr},                                     // the address as its text
-		{URL: addr + "/"},                                           // no text
-		{Text: "Issue 43", URL: addr},                               // has a text
-		{Text: "https://badpennypress.substack.com/p/issue-44"},     // another issue
-		{Text: "Rulebook"},                                          // no address
-		{Text: "https://badpennypress.substack.com/p/issue-43?x=1"}, // another query
+		{Text: addr, URL: addr},                                 // the address as its text
+		{URL: addr + "/"},                                       // no text
+		{Text: "Issue 43", URL: addr},                           // has a text
+		{Text: "https://badpennypress.substack.com/p/issue-44"}, // another issue: its own title
+		{Text: "Rulebook"},                                      // no address
+		{Text: "https://example.com/p/issue-43?x=1"},            // not the address of the origin
 	}
 	titleSources(items, o)
 
@@ -80,20 +81,44 @@ func TestTitleSources(t *testing.T) {
 		{Text: title, URL: addr},
 		{Text: title, URL: addr + "/"},
 		{Text: "Issue 43", URL: addr},
-		{Text: "https://badpennypress.substack.com/p/issue-44"},
+		{Text: title44, URL: "https://badpennypress.substack.com/p/issue-44"},
 		{Text: "Rulebook"},
-		{Text: "https://badpennypress.substack.com/p/issue-43?x=1"},
+		{Text: "https://example.com/p/issue-43?x=1"},
 	}
 	if !slices.Equal(items, want) {
 		t.Errorf("titleSources\n got %+v\nwant %+v", items, want)
 	}
 
 	// An origin without a title or an address changes nothing.
-	same := []SourceItem{{Text: addr}}
-	titleSources(same, rulings.Origin{URL: addr})
+	same := []SourceItem{{Text: "https://example.com/x"}}
+	titleSources(same, rulings.Origin{URL: "https://example.com/x"})
 	titleSources(same, rulings.Origin{Title: title})
 
-	if same[0].Text != addr || same[0].URL != "" {
+	if same[0].Text != "https://example.com/x" || same[0].URL != "" {
 		t.Errorf("an origin without a title or an address changed %+v", same)
+	}
+}
+
+// A source that is only the address of a Bad Penny Press issue gets the title
+// of the issue, also when the origin of the record is another issue.
+func TestTitleSourcesBPP(t *testing.T) {
+	items := []SourceItem{
+		{Text: "Movement Between Zones"},
+		{Text: "https://badpennypress.substack.com/p/issue-7"},
+	}
+	titleSources(items, rulings.Origin{
+		Title: "Bad Penny Press: Issue #3 (2023-02-06)",
+		URL:   "https://badpennypress.substack.com/p/issue-3",
+	})
+
+	want := []SourceItem{
+		{Text: "Movement Between Zones"},
+		{
+			Text: "Bad Penny Press: Issue #7 (2023-03-06)",
+			URL:  "https://badpennypress.substack.com/p/issue-7",
+		},
+	}
+	if !slices.Equal(items, want) {
+		t.Errorf("titleSources = %+v, want %+v", items, want)
 	}
 }

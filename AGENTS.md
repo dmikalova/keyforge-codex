@@ -103,9 +103,15 @@ stub in `accountStubs` for a new live URL of a page.
   the view models of the review page (`web.NewRulingItem`), so the posts say
   what the page says (`sources` has each source with its link, and `source`
   and `source_url` stay for the bot of before; a source that is only the
-  address of the record origin gets its title, `titleSources`). The bot has
+  address of the record origin, or of a Bad Penny Press issue, gets the
+  title, `titleSources`). The bot has
   no verdict path: a verdict comes only
   from the site, and Discord reactions count for nothing.
+- **The Bad Penny Press issue titles are generated.** `rulings.BPPTitle` reads
+  `internal/rulings/bpp_issues.json`, which `go generate ./internal/rulings`
+  (`cmd/bpp-issues`) writes from the keyforge-data file
+  `bad-penny-press-ask-a-judge.md`. `TestBPPIssuesCurrent` fails after a
+  keyforge-data bump that adds an issue: run the generator and commit the file.
 - **The record page links to the Discord post.** The bot reports its posts,
   and `Store.SavePosts` keeps the newest thread of each server and ruling in
   `discord_posts`. It writes only a changed post. The record page and the

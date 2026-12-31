@@ -1,0 +1,872 @@
+[
+  {
+    "number": 1,
+    "title": "Bad Penny Press: Issue #1 (2023-01-24)",
+    "url": "https://badpennypress.substack.com/p/bad-penny-press-issue-1"
+  },
+  {
+    "number": 2,
+    "title": "Bad Penny Press: Issue #2 (2023-01-30)",
+    "url": "https://badpennypress.substack.com/p/issue-2"
+  },
+  {
+    "number": 3,
+    "title": "Bad Penny Press: Issue #3 (2023-02-06)",
+    "url": "https://badpennypress.substack.com/p/issue-3"
+  },
+  {
+    "number": 4,
+    "title": "Bad Penny Press: Issue #4 (2023-02-13)",
+    "url": "https://badpennypress.substack.com/p/issue-4"
+  },
+  {
+    "number": 5,
+    "title": "Bad Penny Press: Issue #5 (2023-02-20)",
+    "url": "https://badpennypress.substack.com/p/issue-5"
+  },
+  {
+    "number": 6,
+    "title": "Bad Penny Press: Issue #6 (2023-02-27)",
+    "url": "https://badpennypress.substack.com/p/issue-6"
+  },
+  {
+    "number": 7,
+    "title": "Bad Penny Press: Issue #7 (2023-03-06)",
+    "url": "https://badpennypress.substack.com/p/issue-7"
+  },
+  {
+    "number": 8,
+    "title": "Bad Penny Press: Issue #8 (2023-03-13)",
+    "url": "https://badpennypress.substack.com/p/issue-8"
+  },
+  {
+    "number": 9,
+    "title": "Bad Penny Press: Issue #9 (2023-03-20)",
+    "url": "https://badpennypress.substack.com/p/issue-9"
+  },
+  {
+    "number": 10,
+    "title": "Bad Penny Press: Issue #10 (2023-03-27)",
+    "url": "https://badpennypress.substack.com/p/issue-10"
+  },
+  {
+    "number": 11,
+    "title": "Bad Penny Press: Issue #11 (2023-04-03)",
+    "url": "https://badpennypress.substack.com/p/issue-11"
+  },
+  {
+    "number": 12,
+    "title": "Bad Penny Press: Issue #12 (2023-04-10)",
+    "url": "https://badpennypress.substack.com/p/issue-12"
+  },
+  {
+    "number": 13,
+    "title": "Bad Penny Press: Issue #13 (2023-04-17)",
+    "url": "https://badpennypress.substack.com/p/issue-13"
+  },
+  {
+    "number": 14,
+    "title": "Bad Penny Press: Issue #14 (2023-04-24)",
+    "url": "https://badpennypress.substack.com/p/issue-14"
+  },
+  {
+    "number": 15,
+    "title": "Bad Penny Press: Issue #15 (2023-05-01)",
+    "url": "https://badpennypress.substack.com/p/issue-15"
+  },
+  {
+    "number": 16,
+    "title": "Bad Penny Press: Issue #16 (2023-05-08)",
+    "url": "https://badpennypress.substack.com/p/issue-16"
+  },
+  {
+    "number": 17,
+    "title": "Bad Penny Press: Issue #17 (2023-05-15)",
+    "url": "https://badpennypress.substack.com/p/issue-17"
+  },
+  {
+    "number": 18,
+    "title": "Bad Penny Press: Issue #18 (2023-05-22)",
+    "url": "https://badpennypress.substack.com/p/issue-18"
+  },
+  {
+    "number": 19,
+    "title": "Bad Penny Press: Issue #19 (2023-05-29)",
+    "url": "https://badpennypress.substack.com/p/issue-19"
+  },
+  {
+    "number": 20,
+    "title": "Bad Penny Press: Issue #20 (2023-06-05)",
+    "url": "https://badpennypress.substack.com/p/issue-20"
+  },
+  {
+    "number": 21,
+    "title": "Bad Penny Press: Issue #21 (2023-06-12)",
+    "url": "https://badpennypress.substack.com/p/issue-21"
+  },
+  {
+    "number": 22,
+    "title": "Bad Penny Press: Issue #22 (2023-06-19)",
+    "url": "https://badpennypress.substack.com/p/issue-22"
+  },
+  {
+    "number": 23,
+    "title": "Bad Penny Press: Issue #23 (2023-06-26)",
+    "url": "https://badpennypress.substack.com/p/issue-23"
+  },
+  {
+    "number": 24,
+    "title": "Bad Penny Press: Issue #24 (2023-07-03)",
+    "url": "https://badpennypress.substack.com/p/issue-24"
+  },
+  {
+    "number": 25,
+    "title": "Bad Penny Press: Issue #25 (2023-07-10)",
+    "url": "https://badpennypress.substack.com/p/issue-25"
+  },
+  {
+    "number": 26,
+    "title": "Bad Penny Press: Issue #26 (2023-07-17)",
+    "url": "https://badpennypress.substack.com/p/issue-26"
+  },
+  {
+    "number": 27,
+    "title": "Bad Penny Press: Issue #27 (2023-07-24)",
+    "url": "https://badpennypress.substack.com/p/issue-27"
+  },
+  {
+    "number": 28,
+    "title": "Bad Penny Press: Issue #28 (2023-07-31)",
+    "url": "https://badpennypress.substack.com/p/issue-28"
+  },
+  {
+    "number": 29,
+    "title": "Bad Penny Press: Issue #29 (2023-08-07)",
+    "url": "https://badpennypress.substack.com/p/issue-29"
+  },
+  {
+    "number": 30,
+    "title": "Bad Penny Press: Issue #30 (2023-08-14)",
+    "url": "https://badpennypress.substack.com/p/issue-30"
+  },
+  {
+    "number": 31,
+    "title": "Bad Penny Press: Issue #31 (2023-08-21)",
+    "url": "https://badpennypress.substack.com/p/issue-31"
+  },
+  {
+    "number": 32,
+    "title": "Bad Penny Press: Issue #32 (2023-08-28)",
+    "url": "https://badpennypress.substack.com/p/issue-32"
+  },
+  {
+    "number": 33,
+    "title": "Bad Penny Press: Issue #33 (2023-09-04)",
+    "url": "https://badpennypress.substack.com/p/issue-33"
+  },
+  {
+    "number": 34,
+    "title": "Bad Penny Press: Issue #34 (2023-09-11)",
+    "url": "https://badpennypress.substack.com/p/issue-34"
+  },
+  {
+    "number": 35,
+    "title": "Bad Penny Press: Issue #35 (2023-09-18)",
+    "url": "https://badpennypress.substack.com/p/issue-35"
+  },
+  {
+    "number": 36,
+    "title": "Bad Penny Press: Issue #36 (2023-09-25)",
+    "url": "https://badpennypress.substack.com/p/issue-36"
+  },
+  {
+    "number": 37,
+    "title": "Bad Penny Press: Issue #37 (2023-10-02)",
+    "url": "https://badpennypress.substack.com/p/issue-37"
+  },
+  {
+    "number": 38,
+    "title": "Bad Penny Press: Issue #38 (2023-10-09)",
+    "url": "https://badpennypress.substack.com/p/issue-38"
+  },
+  {
+    "number": 39,
+    "title": "Bad Penny Press: Issue #39 (2023-10-16)",
+    "url": "https://badpennypress.substack.com/p/issue-39"
+  },
+  {
+    "number": 40,
+    "title": "Bad Penny Press: Issue #40 (2023-10-23)",
+    "url": "https://badpennypress.substack.com/p/issue-40"
+  },
+  {
+    "number": 41,
+    "title": "Bad Penny Press: Issue #41 (2023-10-30)",
+    "url": "https://badpennypress.substack.com/p/issue-41"
+  },
+  {
+    "number": 42,
+    "title": "Bad Penny Press: Issue #42 (2023-11-06)",
+    "url": "https://badpennypress.substack.com/p/issue-42"
+  },
+  {
+    "number": 43,
+    "title": "Bad Penny Press: Issue #43 (2023-11-13)",
+    "url": "https://badpennypress.substack.com/p/issue-43"
+  },
+  {
+    "number": 44,
+    "title": "Bad Penny Press: Issue #44 (2023-11-20)",
+    "url": "https://badpennypress.substack.com/p/issue-44"
+  },
+  {
+    "number": 45,
+    "title": "Bad Penny Press: Issue #45 (2023-11-27)",
+    "url": "https://badpennypress.substack.com/p/issue-45"
+  },
+  {
+    "number": 46,
+    "title": "Bad Penny Press: Issue #46 (2023-12-04)",
+    "url": "https://badpennypress.substack.com/p/issue-46"
+  },
+  {
+    "number": 47,
+    "title": "Bad Penny Press: Issue #47 (2023-12-11)",
+    "url": "https://badpennypress.substack.com/p/issue-47"
+  },
+  {
+    "number": 48,
+    "title": "Bad Penny Press: Issue #48 (2023-12-18)",
+    "url": "https://badpennypress.substack.com/p/issue-48"
+  },
+  {
+    "number": 49,
+    "title": "Bad Penny Press: Issue #49 (2024-01-08)",
+    "url": "https://badpennypress.substack.com/p/issue-49"
+  },
+  {
+    "number": 50,
+    "title": "Bad Penny Press: Issue #50 (2024-01-15)",
+    "url": "https://badpennypress.substack.com/p/issue-50"
+  },
+  {
+    "number": 51,
+    "title": "Bad Penny Press: Issue #51 (2024-01-22)",
+    "url": "https://badpennypress.substack.com/p/issue-51"
+  },
+  {
+    "number": 52,
+    "title": "Bad Penny Press: Issue #52 (2024-01-29)",
+    "url": "https://badpennypress.substack.com/p/issue-52"
+  },
+  {
+    "number": 53,
+    "title": "Bad Penny Press: Issue #53 (2024-02-05)",
+    "url": "https://badpennypress.substack.com/p/issue-53"
+  },
+  {
+    "number": 54,
+    "title": "Bad Penny Press: Issue #54 (2024-02-12)",
+    "url": "https://badpennypress.substack.com/p/issue-54"
+  },
+  {
+    "number": 55,
+    "title": "Bad Penny Press: Issue #55 (2024-02-19)",
+    "url": "https://badpennypress.substack.com/p/issue-55"
+  },
+  {
+    "number": 56,
+    "title": "Bad Penny Press: Issue #56 (2024-02-26)",
+    "url": "https://badpennypress.substack.com/p/issue-56"
+  },
+  {
+    "number": 57,
+    "title": "Bad Penny Press: Issue #57 (2024-03-04)",
+    "url": "https://badpennypress.substack.com/p/issue-57"
+  },
+  {
+    "number": 58,
+    "title": "Bad Penny Press: Issue #58 (2024-03-11)",
+    "url": "https://badpennypress.substack.com/p/issue-58"
+  },
+  {
+    "number": 59,
+    "title": "Bad Penny Press: Issue #59 (2024-03-18)",
+    "url": "https://badpennypress.substack.com/p/issue-59"
+  },
+  {
+    "number": 60,
+    "title": "Bad Penny Press: Issue #60 (2024-03-25)",
+    "url": "https://badpennypress.substack.com/p/issue-60"
+  },
+  {
+    "number": 61,
+    "title": "Bad Penny Press: Issue Number Sixty One (2024-04-01)",
+    "url": "https://badpennypress.substack.com/p/issue-number-sixty-one"
+  },
+  {
+    "number": 62,
+    "title": "Bad Penny Press: Issue #62 (2024-04-08)",
+    "url": "https://badpennypress.substack.com/p/issue-62"
+  },
+  {
+    "number": 63,
+    "title": "Bad Penny Press: Issue #63 (2024-04-15)",
+    "url": "https://badpennypress.substack.com/p/issue-63"
+  },
+  {
+    "number": 64,
+    "title": "Bad Penny Press: Issue #64 (2024-04-22)",
+    "url": "https://badpennypress.substack.com/p/issue-64"
+  },
+  {
+    "number": 65,
+    "title": "Bad Penny Press: Issue #65 (2024-04-29)",
+    "url": "https://badpennypress.substack.com/p/issue-65"
+  },
+  {
+    "number": 66,
+    "title": "Bad Penny Press: Issue #66 (2024-05-06)",
+    "url": "https://badpennypress.substack.com/p/issue-66"
+  },
+  {
+    "number": 67,
+    "title": "Bad Penny Press: Issue #67 (2024-05-13)",
+    "url": "https://badpennypress.substack.com/p/issue-67"
+  },
+  {
+    "number": 68,
+    "title": "Bad Penny Press: Issue #68 (2024-05-20)",
+    "url": "https://badpennypress.substack.com/p/issue-68"
+  },
+  {
+    "number": 69,
+    "title": "Bad Penny Press: Issue #69 (2024-05-27)",
+    "url": "https://badpennypress.substack.com/p/issue-69"
+  },
+  {
+    "number": 70,
+    "title": "Bad Penny Press: Issue #70 (2024-06-03)",
+    "url": "https://badpennypress.substack.com/p/issue-70"
+  },
+  {
+    "number": 71,
+    "title": "Bad Penny Press: Issue #71 (2024-06-10)",
+    "url": "https://badpennypress.substack.com/p/issue-71"
+  },
+  {
+    "number": 72,
+    "title": "Bad Penny Press: Issue #72 (2024-06-17)",
+    "url": "https://badpennypress.substack.com/p/issue-72"
+  },
+  {
+    "number": 73,
+    "title": "Bad Penny Press: Issue #73 (2024-06-24)",
+    "url": "https://badpennypress.substack.com/p/issue-73"
+  },
+  {
+    "number": 74,
+    "title": "Bad Penny Press: Issue #74 (2024-07-01)",
+    "url": "https://badpennypress.substack.com/p/issue-74"
+  },
+  {
+    "number": 75,
+    "title": "Bad Penny Press: Issue #75 (2024-07-08)",
+    "url": "https://badpennypress.substack.com/p/issue-75"
+  },
+  {
+    "number": 76,
+    "title": "Bad Penny Press: Issue #76 (2024-07-15)",
+    "url": "https://badpennypress.substack.com/p/issue-76"
+  },
+  {
+    "number": 77,
+    "title": "Bad Penny Press: Issue #77 (2024-07-22)",
+    "url": "https://badpennypress.substack.com/p/issue-77"
+  },
+  {
+    "number": 78,
+    "title": "Bad Penny Press: Issue #78 (2024-07-29)",
+    "url": "https://badpennypress.substack.com/p/issue-78"
+  },
+  {
+    "number": 79,
+    "title": "Bad Penny Press: Issue #79 (2024-08-05)",
+    "url": "https://badpennypress.substack.com/p/issue-79"
+  },
+  {
+    "number": 80,
+    "title": "Bad Penny Press: Issue #80 (2024-08-12)",
+    "url": "https://badpennypress.substack.com/p/issue-80"
+  },
+  {
+    "number": 81,
+    "title": "Bad Penny Press: Issue #81 (2024-08-19)",
+    "url": "https://badpennypress.substack.com/p/issue-81"
+  },
+  {
+    "number": 82,
+    "title": "Bad Penny Press: Issue #82 (2024-08-26)",
+    "url": "https://badpennypress.substack.com/p/issue-82"
+  },
+  {
+    "number": 83,
+    "title": "Bad Penny Press: Issue #83 (2024-09-02)",
+    "url": "https://badpennypress.substack.com/p/issue-83"
+  },
+  {
+    "number": 84,
+    "title": "Bad Penny Press: Issue #84 (2024-09-09)",
+    "url": "https://badpennypress.substack.com/p/issue-84"
+  },
+  {
+    "number": 85,
+    "title": "Bad Penny Press: Issue #85 (2024-09-16)",
+    "url": "https://badpennypress.substack.com/p/issue-85"
+  },
+  {
+    "number": 86,
+    "title": "Bad Penny Press: Issue #86 (2024-09-23)",
+    "url": "https://badpennypress.substack.com/p/issue-86"
+  },
+  {
+    "number": 87,
+    "title": "Bad Penny Press: Issue #87 (2024-09-30)",
+    "url": "https://badpennypress.substack.com/p/issue-87"
+  },
+  {
+    "number": 88,
+    "title": "Bad Penny Press: Issue #88 (2024-10-07)",
+    "url": "https://badpennypress.substack.com/p/issue-88"
+  },
+  {
+    "number": 89,
+    "title": "Bad Penny Press: Issue #89 (2024-10-14)",
+    "url": "https://badpennypress.substack.com/p/issue-89"
+  },
+  {
+    "number": 90,
+    "title": "Bad Penny Press: Issue #90 (2024-10-21)",
+    "url": "https://badpennypress.substack.com/p/issue-90"
+  },
+  {
+    "number": 91,
+    "title": "Bad Penny Press: Issue #91 (2024-10-28)",
+    "url": "https://badpennypress.substack.com/p/issue-91"
+  },
+  {
+    "number": 92,
+    "title": "Bad Penny Press: Issue #92 (2024-11-04)",
+    "url": "https://badpennypress.substack.com/p/issue-92"
+  },
+  {
+    "number": 93,
+    "title": "Bad Penny Press: Issue #93 (2024-11-11)",
+    "url": "https://badpennypress.substack.com/p/issue-93"
+  },
+  {
+    "number": 94,
+    "title": "Bad Penny Press: Issue #94 (2024-11-18)",
+    "url": "https://badpennypress.substack.com/p/issue-94"
+  },
+  {
+    "number": 95,
+    "title": "Bad Penny Press: Issue #95 (2024-11-25)",
+    "url": "https://badpennypress.substack.com/p/issue-95"
+  },
+  {
+    "number": 96,
+    "title": "Bad Penny Press: Issue #96 (2024-12-02)",
+    "url": "https://badpennypress.substack.com/p/issue-96"
+  },
+  {
+    "number": 97,
+    "title": "Bad Penny Press: Issue #97 (2024-12-09)",
+    "url": "https://badpennypress.substack.com/p/issue-97"
+  },
+  {
+    "number": 98,
+    "title": "Bad Penny Press: Issue #98 (2024-12-16)",
+    "url": "https://badpennypress.substack.com/p/issue-98"
+  },
+  {
+    "number": 99,
+    "title": "Bad Penny Press: Issue #99 (2025-01-06)",
+    "url": "https://badpennypress.substack.com/p/issue-99"
+  },
+  {
+    "number": 100,
+    "title": "Bad Penny Press: Issue #100 (2025-01-13)",
+    "url": "https://badpennypress.substack.com/p/issue-100"
+  },
+  {
+    "number": 101,
+    "title": "Bad Penny Press: Issue #101 (2025-01-20)",
+    "url": "https://badpennypress.substack.com/p/issue-101"
+  },
+  {
+    "number": 102,
+    "title": "Bad Penny Press: Issue #102 (2025-01-27)",
+    "url": "https://badpennypress.substack.com/p/issue-102"
+  },
+  {
+    "number": 103,
+    "title": "Bad Penny Press: Issue #103 (2025-02-03)",
+    "url": "https://badpennypress.substack.com/p/issue-103"
+  },
+  {
+    "number": 104,
+    "title": "Bad Penny Press: Issue #104 (2025-02-10)",
+    "url": "https://badpennypress.substack.com/p/issue-104"
+  },
+  {
+    "number": 105,
+    "title": "Bad Penny Press: Issue #105 (2025-02-17)",
+    "url": "https://badpennypress.substack.com/p/issue-105"
+  },
+  {
+    "number": 106,
+    "title": "Bad Penny Press: Issue #106 (2025-02-24)",
+    "url": "https://badpennypress.substack.com/p/issue-106"
+  },
+  {
+    "number": 107,
+    "title": "Bad Penny Press: Issue #107 (2025-03-03)",
+    "url": "https://badpennypress.substack.com/p/issue-107"
+  },
+  {
+    "number": 108,
+    "title": "Bad Penny Press: Issue #108 (2025-03-10)",
+    "url": "https://badpennypress.substack.com/p/issue-108"
+  },
+  {
+    "number": 109,
+    "title": "Bad Penny Press: Issue #109 (2025-03-17)",
+    "url": "https://badpennypress.substack.com/p/issue-109"
+  },
+  {
+    "number": 110,
+    "title": "Bad Penny Press: Issue #110 (2025-03-24)",
+    "url": "https://badpennypress.substack.com/p/issue-110"
+  },
+  {
+    "number": 111,
+    "title": "Bad Penny Press: Issue #111 (2025-03-31)",
+    "url": "https://badpennypress.substack.com/p/issue-111"
+  },
+  {
+    "number": 112,
+    "title": "Bad Penny Press: Issue #112 (2025-04-07)",
+    "url": "https://badpennypress.substack.com/p/issue-112"
+  },
+  {
+    "number": 113,
+    "title": "Bad Penny Press: Issue #113 (2025-04-14)",
+    "url": "https://badpennypress.substack.com/p/issue-113"
+  },
+  {
+    "number": 114,
+    "title": "Bad Penny Press: Issue #114 (2025-04-21)",
+    "url": "https://badpennypress.substack.com/p/issue-114"
+  },
+  {
+    "number": 115,
+    "title": "Bad Penny Press: Issue #115 (2025-04-28)",
+    "url": "https://badpennypress.substack.com/p/issue-115"
+  },
+  {
+    "number": 116,
+    "title": "Bad Penny Press: Issue 116 (2025-05-05)",
+    "url": "https://badpennypress.substack.com/p/issue-116"
+  },
+  {
+    "number": 117,
+    "title": "Bad Penny Press: Issue 117 (2025-05-12)",
+    "url": "https://badpennypress.substack.com/p/issue-117"
+  },
+  {
+    "number": 118,
+    "title": "Bad Penny Press: Issue 118 (2025-05-19)",
+    "url": "https://badpennypress.substack.com/p/issue-118"
+  },
+  {
+    "number": 119,
+    "title": "Bad Penny Press: Issue 119 (2025-05-27)",
+    "url": "https://badpennypress.substack.com/p/issue-119"
+  },
+  {
+    "number": 120,
+    "title": "Bad Penny Press: Issue 120 (2025-06-02)",
+    "url": "https://badpennypress.substack.com/p/issue-120"
+  },
+  {
+    "number": 121,
+    "title": "Bad Penny Press: Issue 121 (2025-06-09)",
+    "url": "https://badpennypress.substack.com/p/issue-121"
+  },
+  {
+    "number": 122,
+    "title": "Bad Penny Press: Issue 122 (2025-06-16)",
+    "url": "https://badpennypress.substack.com/p/issue-122"
+  },
+  {
+    "number": 123,
+    "title": "Bad Penny Press: Issue #123 (2025-06-23)",
+    "url": "https://badpennypress.substack.com/p/issue-123"
+  },
+  {
+    "number": 124,
+    "title": "Bad Penny Press: Issue #124 (2025-06-30)",
+    "url": "https://badpennypress.substack.com/p/issue-124"
+  },
+  {
+    "number": 125,
+    "title": "Bad Penny Press: Issue #125 (2025-07-07)",
+    "url": "https://badpennypress.substack.com/p/issue-125"
+  },
+  {
+    "number": 126,
+    "title": "Bad Penny Press: Issue #126 (2025-07-14)",
+    "url": "https://badpennypress.substack.com/p/issue-126"
+  },
+  {
+    "number": 127,
+    "title": "Bad Penny Press: Issue #127 (2025-07-21)",
+    "url": "https://badpennypress.substack.com/p/issue-127"
+  },
+  {
+    "number": 128,
+    "title": "Bad Penny Press: Issue #128 (2025-07-28)",
+    "url": "https://badpennypress.substack.com/p/issue-128"
+  },
+  {
+    "number": 129,
+    "title": "Bad Penny Press: Issue #129 (2025-08-04)",
+    "url": "https://badpennypress.substack.com/p/issue-129"
+  },
+  {
+    "number": 130,
+    "title": "Bad Penny Press: Issue #130 (2025-08-11)",
+    "url": "https://badpennypress.substack.com/p/issue-130"
+  },
+  {
+    "number": 131,
+    "title": "Bad Penny Press: Issue #131 (2025-08-18)",
+    "url": "https://badpennypress.substack.com/p/issue-131"
+  },
+  {
+    "number": 132,
+    "title": "Bad Penny Press: Issue #132 (2025-08-25)",
+    "url": "https://badpennypress.substack.com/p/issue-132"
+  },
+  {
+    "number": 133,
+    "title": "Bad Penny Press: Issue #133 (2025-09-01)",
+    "url": "https://badpennypress.substack.com/p/issue-133"
+  },
+  {
+    "number": 134,
+    "title": "Bad Penny Press: Issue #134 (2025-09-08)",
+    "url": "https://badpennypress.substack.com/p/issue-134"
+  },
+  {
+    "number": 135,
+    "title": "Bad Penny Press: Issue #135 (2025-09-15)",
+    "url": "https://badpennypress.substack.com/p/issue-135"
+  },
+  {
+    "number": 136,
+    "title": "Bad Penny Press: Issue #136 (2025-09-22)",
+    "url": "https://badpennypress.substack.com/p/issue-136"
+  },
+  {
+    "number": 137,
+    "title": "Bad Penny Press: Issue #137 (2025-09-29)",
+    "url": "https://badpennypress.substack.com/p/issue-137"
+  },
+  {
+    "number": 138,
+    "title": "Bad Penny Press: Issue #138 (2025-10-06)",
+    "url": "https://badpennypress.substack.com/p/issue-138"
+  },
+  {
+    "number": 139,
+    "title": "Bad Penny Press: Issue #139 (2025-10-13)",
+    "url": "https://badpennypress.substack.com/p/issue-139"
+  },
+  {
+    "number": 140,
+    "title": "Bad Penny Press: Issue #140 (2025-10-20)",
+    "url": "https://badpennypress.substack.com/p/issue-140"
+  },
+  {
+    "number": 141,
+    "title": "Bad Penny Press: Issue #141 (2025-10-27)",
+    "url": "https://badpennypress.substack.com/p/issue-141"
+  },
+  {
+    "number": 142,
+    "title": "Bad Penny Press: Issue #142 (2025-11-03)",
+    "url": "https://badpennypress.substack.com/p/issue-142"
+  },
+  {
+    "number": 143,
+    "title": "Bad Penny Press: Issue #143 (2025-11-17)",
+    "url": "https://badpennypress.substack.com/p/issue-143"
+  },
+  {
+    "number": 144,
+    "title": "Bad Penny Press: Issue #144 (2025-11-24)",
+    "url": "https://badpennypress.substack.com/p/issue-144"
+  },
+  {
+    "number": 145,
+    "title": "Bad Penny Press: Issue #145 (2025-12-01)",
+    "url": "https://badpennypress.substack.com/p/issue-145"
+  },
+  {
+    "number": 146,
+    "title": "Bad Penny Press: Issue #146 (2025-12-08)",
+    "url": "https://badpennypress.substack.com/p/issue-146"
+  },
+  {
+    "number": 147,
+    "title": "Bad Penny Press: Issue #147 (2025-12-15)",
+    "url": "https://badpennypress.substack.com/p/issue-147"
+  },
+  {
+    "number": 148,
+    "title": "Bad Penny Press: Issue #148 (2026-01-12)",
+    "url": "https://badpennypress.substack.com/p/issue-148"
+  },
+  {
+    "number": 149,
+    "title": "Bad Penny Press: Issue #149 (2026-01-19)",
+    "url": "https://badpennypress.substack.com/p/issue-149"
+  },
+  {
+    "number": 150,
+    "title": "Bad Penny Press: Issue 150 (2026-01-26)",
+    "url": "https://badpennypress.substack.com/p/issue-150"
+  },
+  {
+    "number": 151,
+    "title": "Bad Penny Press: Issue 151 (2026-02-03)",
+    "url": "https://badpennypress.substack.com/p/issue-151"
+  },
+  {
+    "number": 152,
+    "title": "Bad Penny Press: Issue 152 (2026-02-16)",
+    "url": "https://badpennypress.substack.com/p/issue-152"
+  },
+  {
+    "number": 153,
+    "title": "Bad Penny Press: Issue 153 (2026-02-23)",
+    "url": "https://badpennypress.substack.com/p/issue-153"
+  },
+  {
+    "number": 154,
+    "title": "Bad Penny Press: Issue 154 (2026-03-02)",
+    "url": "https://badpennypress.substack.com/p/issue-154"
+  },
+  {
+    "number": 155,
+    "title": "Bad Penny Press: Issue 155 (2026-03-16)",
+    "url": "https://badpennypress.substack.com/p/issue-155"
+  },
+  {
+    "number": 156,
+    "title": "Bad Penny Press: Issue 156 (2026-03-30)",
+    "url": "https://badpennypress.substack.com/p/issue-156"
+  },
+  {
+    "number": 157,
+    "title": "Bad Penny Press: Issue 157 (2026-04-06)",
+    "url": "https://badpennypress.substack.com/p/issue-157"
+  },
+  {
+    "number": 158,
+    "title": "Bad Penny Press: Issue 158 (2026-04-20)",
+    "url": "https://badpennypress.substack.com/p/issue-158"
+  },
+  {
+    "number": 159,
+    "title": "Bad Penny Press: Issue 159 (2026-05-04)",
+    "url": "https://badpennypress.substack.com/p/issue-159"
+  },
+  {
+    "number": 160,
+    "title": "Bad Penny Press: Issue 160 (2026-05-11)",
+    "url": "https://badpennypress.substack.com/p/issue-160"
+  },
+  {
+    "number": 161,
+    "title": "Bad Penny Press: Issue 161 (2026-05-19)",
+    "url": "https://badpennypress.substack.com/p/issue-161"
+  },
+  {
+    "number": 162,
+    "title": "Bad Penny Press: Issue 162 (2026-06-01)",
+    "url": "https://badpennypress.substack.com/p/issue-162"
+  },
+  {
+    "number": 163,
+    "title": "Bad Penny Press: Issue 163 (2026-06-08)",
+    "url": "https://badpennypress.substack.com/p/issue-163"
+  },
+  {
+    "number": 164,
+    "title": "Bad Penny Press: Issue 164 (2026-06-22)",
+    "url": "https://badpennypress.substack.com/p/issue-164"
+  },
+  {
+    "number": 165,
+    "title": "Bad Penny Press: Issue 165 (2026-06-29)",
+    "url": "https://badpennypress.substack.com/p/issue-165"
+  },
+  {
+    "number": 166,
+    "title": "Bad Penny Press: Issue 166 (2026-07-06)",
+    "url": "https://badpennypress.substack.com/p/issue-166"
+  },
+  {
+    "number": 167,
+    "title": "Bad Penny Press: Issue 167 (2026-07-13)",
+    "url": "https://badpennypress.substack.com/p/issue-167"
+  },
+  {
+    "number": 168,
+    "title": "Bad Penny Press: Issue 168: Shattered Reality Card Previews (2026-07-20)",
+    "url": "https://badpennypress.substack.com/p/issue-168-shattered-reality-card"
+  },
+  {
+    "number": 169,
+    "title": "Bad Penny Press: Issue 169 (2026-07-27)",
+    "url": "https://badpennypress.substack.com/p/issue-169"
+  },
+  {
+    "number": 170,
+    "title": "Bad Penny Press: Issue 170 (2026-08-03)",
+    "url": "https://badpennypress.substack.com/p/issue-170"
+  },
+  {
+    "number": 171,
+    "title": "Bad Penny Press: Issue 171 (2026-08-17)",
+    "url": "https://badpennypress.substack.com/p/issue-171"
+  },
+  {
+    "number": 172,
+    "title": "Bad Penny Press: Issue 172 (2026-08-31)",
+    "url": "https://badpennypress.substack.com/p/issue-172"
+  },
+  {
+    "number": 173,
+    "title": "Bad Penny Press: Issue 173 (2026-09-07)",
+    "url": "https://badpennypress.substack.com/p/issue-173"
+  },
+  {
+    "number": 174,
+    "title": "Bad Penny Press: Issue 174: Discarding Bad Penny (2026-09-14)",
+    "url": "https://badpennypress.substack.com/p/issue-174-discarding-bad-penny"
+  }
+]
