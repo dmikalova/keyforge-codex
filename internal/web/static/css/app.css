@@ -1237,6 +1237,17 @@ ol.steps li::before {
   gap: 0.4rem;
 }
 
+/* The thread button ends the first row, after the chips. The info then
+   takes its own row, so the button never wraps under the approvals. */
+.ruling-head .discord-button {
+  margin-left: auto;
+}
+
+.ruling-head:has(.discord-button) .ruling-info {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
 .ruling-head .mk-chip {
   font-size: 0.78rem;
 }

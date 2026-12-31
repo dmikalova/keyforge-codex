@@ -378,6 +378,9 @@ templ rulingCard(r RulingItem, link bool) {
 					<span class="mk-chip similar-chip" title="Another record has nearly the same words">{ itoa(r.Similar) }% the same</span>
 				}
 			</span>
+			if r.DiscordURL != "" {
+				@discordButton(r.DiscordURL)
+			}
 			<span class="ruling-info">
 				if link {
 					@approvalMeter(r.Status, r.Approvers)
@@ -390,9 +393,6 @@ templ rulingCard(r RulingItem, link bool) {
 						@icons.Copy(icons.Size(12))
 						{ r.ImportKey }
 					</button>
-				}
-				if r.DiscordURL != "" {
-					@discordButton(r.DiscordURL)
 				}
 			</span>
 		</header>
