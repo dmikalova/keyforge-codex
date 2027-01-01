@@ -70,6 +70,7 @@ The file does not hold:
 | `date` | The day as `YYYY-MM-DD`, or the date text of the source when it is not a day. |
 | `source` | The source of the ruling, such as an email or a rulebook. |
 | `mentions` | The cards that `question` or `answer` names: the card ID and the title as the plain text has it. Not set when the text names no card. |
+| `codex` | The ID of the record of the ruling in the Codex: open `https://codex.keyforge.cards/#<codex>`. Not set until the Codex has built its glossary, and for a ruling with no record. |
 
 ## Rules for readers
 

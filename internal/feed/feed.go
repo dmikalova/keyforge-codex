@@ -55,6 +55,10 @@ type Ruling struct {
 	Sources []rulings.SourceLink `json:"sources,omitempty"`
 	// Mentions are the cards that the question or the answer names.
 	Mentions []Mention `json:"mentions,omitempty"`
+	// Codex is the ID of the record of the ruling in the Codex: the anchor of
+	// its page, as in https://codex.keyforge.cards/#<codex>. It is not set
+	// until the Codex has built its glossary.
+	Codex string `json:"codex,omitempty"`
 }
 
 // Mention is a card that the text of a ruling names: its card ID and its
@@ -205,6 +209,8 @@ type Publisher struct {
 	titles func() map[string]string
 	// listen gets each list of published rulings, or is nil.
 	listen func([]rulings.Ruling)
+	// entries gives the record ID of each ruling ID, or is nil.
+	entries func() map[string]string
 	// last is the hash of the rulings of the last file that it wrote.
 	last [sha256.Size]byte
 }
@@ -227,6 +233,15 @@ func (p *Publisher) WithTitles(titles func() map[string]string) *Publisher {
 // rulings that a check reads, such as the glossary build.
 func (p *Publisher) WithListener(f func([]rulings.Ruling)) *Publisher {
 	p.listen = f
+
+	return p
+}
+
+// WithEntryIDs sets the function that gives the record ID of each ruling ID in
+// the glossary. It runs after the listener, so it sees the glossary of the
+// rulings that the check read.
+func (p *Publisher) WithEntryIDs(f func() map[string]string) *Publisher {
+	p.entries = f
 
 	return p
 }
@@ -283,6 +298,10 @@ func (p *Publisher) Publish(ctx context.Context) error {
 
 	f := Build(list, titles, time.Now())
 
+	if p.entries != nil {
+		f.SetCodex(p.entries())
+	}
+
 	body, err := json.Marshal(f.Rulings)
 	if err != nil {
 		return fmt.Errorf("encode the rulings: %w", err)
@@ -308,4 +327,12 @@ func (p *Publisher) Publish(ctx context.Context) error {
 	p.log.Info("published the rulings feed", "rulings", len(f.Rulings), "bytes", buf.Len())
 
 	return nil
+}
+
+// SetCodex gives each ruling the ID of its record in the Codex, by ruling ID.
+// A ruling with no record keeps none.
+func (f *File) SetCodex(ids map[string]string) {
+	for i := range f.Rulings {
+		f.Rulings[i].Codex = ids[f.Rulings[i].ID]
+	}
 }

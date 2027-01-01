@@ -145,7 +145,7 @@ func run() error {
 	})
 
 	if pub != nil {
-		go pub.WithListener(site.SetRulings).Run(ctx)
+		go pub.WithListener(site.SetRulings).WithEntryIDs(site.EntryIDs).Run(ctx)
 	}
 
 	if docs != nil {

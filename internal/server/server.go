@@ -430,6 +430,22 @@ func (s *Server) SetRulings(list []rulings.Ruling) {
 	s.log.Info("built the glossary from the rulings", "entries", len(entries))
 }
 
+// EntryIDs gives the ID of the glossary entry of each ruling, by ruling ID: the
+// anchor of its record on the page. It is empty before the first build.
+func (s *Server) EntryIDs() map[string]string {
+	g := s.built.Load()
+	if g == nil {
+		return nil
+	}
+
+	out := make(map[string]string, len(g.anchors))
+	for id, ref := range g.anchors {
+		out[id] = ref.ID
+	}
+
+	return out
+}
+
 // names finds the cards of a ruling in snap, and the published records of
 // the glossary titles that its sources link.
 func (s *Server) names(snap *cards.Snapshot) web.Names {

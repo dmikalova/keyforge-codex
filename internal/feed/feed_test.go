@@ -215,3 +215,14 @@ func TestPublisherGlossary(t *testing.T) {
 		t.Errorf("feed = %+v, want only the FAQ", f.Rulings)
 	}
 }
+
+func TestSetCodex(t *testing.T) {
+	t.Parallel()
+
+	f := File{Rulings: []Ruling{{ID: "a"}, {ID: "b"}}}
+	f.SetCodex(map[string]string{"a": "center-of-the-battleline-2"})
+
+	if f.Rulings[0].Codex != "center-of-the-battleline-2" || f.Rulings[1].Codex != "" {
+		t.Errorf("codex ids = %q, %q", f.Rulings[0].Codex, f.Rulings[1].Codex)
+	}
+}
