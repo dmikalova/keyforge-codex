@@ -1,5 +1,7 @@
 # keyforge-codex
 
+Part of [keyforge.cards](https://github.com/dmikalova/keyforge.cards).
+
 Codex, the KeyForge rules search and rulings manager, at
 [codex.keyforge.cards](https://codex.keyforge.cards). The learn-to-play guide
 is in [keyforge-learn](https://github.com/dmikalova/keyforge-learn).

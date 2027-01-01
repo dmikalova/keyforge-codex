@@ -35,20 +35,8 @@ var CodexSite = func() *layout.Site {
 		Description: "The KeyForge rulings, FAQ and commentary, and their review.",
 		Feedback:    true,
 		Intro:       codexAboutText(),
-		Credits: []layout.Credit{
-			{
-				Text: "Rules text: the KeyForge Master Rulebook, by Ghost Galaxy",
-				URL:  "https://keyforging.com",
-			},
-			kfui.CreditMasterVault,
-			{
-				Text: "The card data is built with keyforge-data",
-				URL:  "https://github.com/dmikalova/keyforge-data",
-			},
-			kfui.CreditEmoji,
-		},
-		Styles:  []string{assets.PeekCSS, complete.CSS, kfui.CardViewCSS, "css/app.css"},
-		Scripts: []string{assets.Peek, complete.JS, "js/learn.js", "js/codex.js"},
+		Styles:      []string{assets.PeekCSS, complete.CSS, kfui.CardViewCSS, "css/app.css"},
+		Scripts:     []string{assets.Peek, complete.JS, "js/learn.js", "js/codex.js"},
 	})
 	if err != nil {
 		panic(err)
