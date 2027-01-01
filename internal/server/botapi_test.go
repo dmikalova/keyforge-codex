@@ -508,3 +508,38 @@ func TestDiscordLink(t *testing.T) {
 		t.Error("a ruling without a post has the button")
 	}
 }
+
+// The record page has the same card head as the queue: the approval meter is
+// in the head, once, and the Review section has none.
+func TestCardHeadOnBothPages(t *testing.T) {
+	_, fake := botSetup(t)
+	fake.post = &rulings.Post{GuildID: "111", RulingID: botWaiting, ThreadID: "1001", Open: true}
+
+	h, priv := reviewHandler(t, fake)
+	judge := token(t, priv, client.RoleCodexJudge)
+
+	for _, page := range []string{"/manage/review/" + botWaiting, "/manage/queue"} {
+		body := getAs(h, page, judge).Body.String()
+
+		_, head, _ := strings.Cut(body, `<header class="ruling-head">`)
+		head, _, _ = strings.Cut(head, "</header>")
+
+		if !strings.Contains(head, "approval-meter") {
+			t.Errorf("%s: the approval meter is not once in the card head", page)
+		}
+
+		// The Review section has no second meter.
+		_, act, _ := strings.Cut(body, `<section class="ruling-act"`)
+		act, _, _ = strings.Cut(act, "</section>")
+		if strings.Contains(act, `class="approval-meter"`) {
+			t.Errorf("%s: the Review section has an approval meter", page)
+		}
+	}
+
+	// A draft without a thread has the meter and no button.
+	body := getAs(h, "/manage/review/"+botAsked, judge).Body.String()
+	if !strings.Contains(body, `class="approval-meter"`) ||
+		strings.Contains(body, `class="discord-button" href`) {
+		t.Error("a draft without a thread: wrong head")
+	}
+}

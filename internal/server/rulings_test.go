@@ -929,8 +929,14 @@ func TestRulingPageReview(t *testing.T) {
 	var verdicts, edits []string
 
 	draft := rulings.Ruling{
-		ID: rulingID, Kind: "commentary", Authority: "community", Status: "draft",
-		ImportKey: "sheet:2", Revisions: 1, First: rulings.ChangeNew,
+		ID:        rulingID,
+		Kind:      "commentary",
+		Authority: "community",
+		Status:    "draft",
+		ImportKey: "sheet:2",
+		Revisions: 1,
+		First:     rulings.ChangeNew,
+		Approvers: []string{"Judge One"},
 		Latest: rulings.Revision{Number: 1, Change: "new", Content: rulings.Content{
 			Answer: "Anger readies.",
 		}},

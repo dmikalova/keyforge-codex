@@ -112,8 +112,9 @@ func renderToString(t *testing.T, c interface {
 func TestRulingDetailLastJudgeStep(t *testing.T) {
 	item := NewRulingItem(rulings.Ruling{
 		ID: "r1", Kind: rulings.KindCommentary, Status: rulings.StatusDraft, Revisions: 1,
-		First:  rulings.ChangeNew,
-		Latest: rulings.Revision{Number: 1, Change: rulings.ChangeNew},
+		First:     rulings.ChangeNew,
+		Approvers: []string{"Ann"},
+		Latest:    rulings.Revision{Number: 1, Change: rulings.ChangeNew},
 	}, Names{})
 	v := RulingView{
 		Item: item, Editable: true, Endable: true,

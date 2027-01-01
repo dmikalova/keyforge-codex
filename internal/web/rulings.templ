@@ -207,7 +207,6 @@ templ rulingDetail(r RulingView, from string) {
 	<section class="ruling-act" aria-labelledby="review-heading">
 		<div class="act-head">
 			<h2 id="review-heading">Review</h2>
-			@approvalMeter(r.Item.Status, r.Progress.Approvers)
 		</div>
 		for _, a := range r.Progress.Asks {
 			<p class="mk-notice mk-warn ruling-ask"><strong>{ a.Name } asked for changes</strong>{ askNote(a.Note) }</p>
@@ -382,9 +381,7 @@ templ rulingCard(r RulingItem, link bool) {
 				@discordButton(r.DiscordURL)
 			}
 			<span class="ruling-info">
-				if link {
-					@approvalMeter(r.Status, r.Approvers)
-				}
+				@approvalMeter(r.Status, r.Approvers)
 				if r.Revisions > 1 {
 					<span class="muted" title={ editorsTitle(r) }>{ itoa(r.Revisions) } revisions</span>
 				}
