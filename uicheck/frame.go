@@ -75,8 +75,10 @@ func (c *checker) header() {
 		)
 		c.expect(
 			"menu button opens the menu with Sign in first",
-			shown == "true Sign in|Feedback|About|Theme" ||
-				shown == "true Sign in|About|Theme",
+			// keyforge-ui Site.Install always adds Install app to a page
+			// that is not installed. Feedback shows when the form is on.
+			shown == "true Sign in|Install app|Feedback|About|Theme" ||
+				shown == "true Sign in|Install app|About|Theme",
 			shown,
 		)
 		c.shot("menu")

@@ -66,6 +66,9 @@ type Options struct {
 	// Agentics is the store of the agentic proposals. Nil turns their page
 	// off.
 	Agentics Agentics
+	// DevSignIn signs a test person in at /dev/sign-in, for local work and
+	// the browser checks. Nil turns the route off.
+	DevSignIn http.Handler
 }
 
 // Server serves the guide and the glossary.
@@ -101,6 +104,8 @@ type Server struct {
 	accountData *idtoken.Verifier
 	// counts are the changes that wait for each export.
 	counts exportCounts
+	// devSignIn is the handler of /dev/sign-in, or nil.
+	devSignIn http.Handler
 }
 
 // DiscordUsers finds a user by login ID and the users of a role:
@@ -128,6 +133,7 @@ func New(o Options) *Server {
 		agentics:    o.Agentics,
 		aaForget:    func(string) {},
 		docs:        o.Documents,
+		devSignIn:   o.DevSignIn,
 	}
 
 	if s.aa == nil {
@@ -197,6 +203,10 @@ func (s *Server) Handler() http.Handler {
 	// The landing page serves the one manifest. This opts the site into its scope.
 	if err := kfui.MountPWA(mux, kfui.Codex); err != nil {
 		panic(err) // Like web.CodexSite: a build error, not a request error.
+	}
+
+	if s.devSignIn != nil {
+		mux.Handle("GET /dev/sign-in", s.devSignIn)
 	}
 
 	s.reviewRoutes(mux)

@@ -81,8 +81,14 @@ paths (`/learn`, `/local`, `/reference`) go to learn.keyforge.cards.
 mage ci:fix && mage ci:check # must print ALL GREEN
 mage templ                   # after editing a .templ file
 mage ui:check                # check the pages in headless Chrome
+mage dev                     # the site at http://localhost:8080, with the test sign-in
 go run ./cmd/keyforge-codex  # then open http://localhost:8080
 ```
+
+`mage dev` builds with the tag `devsignin` and runs `-dev-sign-in`: open
+`/dev/sign-in?as=roles&next=/manage/all` to sign in with the Codex roles and
+see three sample rulings from memory (read-only, no database). `as` is `user`,
+`other`, `admin` or `roles`. The production binary has no such flag or route.
 
 To update the rulebook, copy the new conversion from vex and run the tests:
 

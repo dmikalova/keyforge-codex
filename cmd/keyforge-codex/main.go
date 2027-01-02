@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -33,6 +34,10 @@ const (
 	feedPeriod = 10 * time.Minute
 )
 
+// devSignIn is set by devsignin.go, which only a build with the tag
+// devsignin has.
+var devSignIn func(*server.Options, *slog.Logger) error
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("keyforge-codex stopped", "error", err)
@@ -41,6 +46,8 @@ func main() {
 }
 
 func run() error {
+	flag.Parse()
+
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(log)
 
@@ -130,7 +137,7 @@ func run() error {
 		log.Warn("no database URL: the rulings review is off")
 	}
 
-	site := server.New(server.Options{
+	opts := server.Options{
 		Content:     c,
 		Cards:       loader,
 		Feedback:    server.Feedback(webhook, log),
@@ -142,7 +149,15 @@ func run() error {
 		LoginSecret: sec.LoginSecret,
 		AccountData: server.AccountDataVerifier(accountDataCallers()),
 		Logger:      log,
-	})
+	}
+
+	if devSignIn != nil {
+		if err := devSignIn(&opts, log); err != nil {
+			return err
+		}
+	}
+
+	site := server.New(opts)
 
 	if pub != nil {
 		go pub.WithListener(site.SetRulings).WithEntryIDs(site.EntryIDs).Run(ctx)

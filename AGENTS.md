@@ -26,6 +26,19 @@ other live request. A blocked request fails the check. A signed-out page
 sends no request to `/api/me` of login, and the check fails if it does. Add a
 stub in `accountStubs` for a new live URL of a page.
 
+## Test sign-in
+
+`mage dev` and `mage ui:check` build with the tag `devsignin`, which adds
+`-dev-sign-in` (`cmd/keyforge-codex/devsignin.go`, from
+`login/client/clienttest`). It serves
+`/dev/sign-in?as=user|other|admin|roles&next=/path` on a loopback host, and
+`as=roles` has every site role. Without a database it also shows three sample
+rulings from memory (`devstore.go`, read-only). The production binary and
+image have no flag, route or code of it: a test without the tag proves the
+route is absent, and `ci:check` builds, vets and tests with the tag
+(`devSignInBuild`). `mage ui:check` opens the `/manage` pages signed in and
+stubs `/api/me` of login for the test person.
+
 ## Package layout
 
 | Path                    | Role                                                      |

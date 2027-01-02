@@ -19,8 +19,11 @@ const liveDomain = "keyforge.cards"
 
 // meURL is the account API of the login service. A page without the
 // sign-in hint cookie must not ask it, so it has no stub: the guard blocks
-// it, and the check fails.
+// it, and the check fails. devSignIn adds a stub for a signed-in check.
 const meURL = "https://login." + liveDomain + "/api/me"
+
+// settingsURL is where a page of a signed-in reader saves a setting.
+const settingsURL = meURL + "/settings"
 
 // accountStubs answer the account calls of the mklv-ui frame for a
 // signed-out reader. The page view counter posts to /api/view.
@@ -40,10 +43,11 @@ type stub struct {
 // answers a URL with a stub, and blocks and records every other request.
 type liveGuard struct {
 	local map[string]bool
-	stubs map[string]stub
 
-	mu   sync.Mutex
-	hits []string
+	// mu guards the stubs and the hits.
+	mu    sync.Mutex
+	stubs map[string]stub
+	hits  []string
 	// asks are the requests of the pages to meURL, from the network events.
 	asks []string
 }
@@ -116,12 +120,14 @@ func (g *liveGuard) answer(ctx context.Context, e *fetch.EventRequestPaused) {
 		return
 	}
 
+	g.mu.Lock()
 	s, ok := g.stubs[strings.SplitN(e.Request.URL, "?", 2)[0]]
 	if !ok {
-		g.mu.Lock()
 		g.hits = append(g.hits, e.Request.Method+" "+e.Request.URL)
-		g.mu.Unlock()
+	}
+	g.mu.Unlock()
 
+	if !ok {
 		_ = fetch.FailRequest(e.RequestID, network.ErrorReasonBlockedByClient).Do(ctx)
 
 		return
@@ -138,6 +144,14 @@ func (g *liveGuard) answer(ctx context.Context, e *fetch.EventRequestPaused) {
 		headers = append(headers,
 			&fetch.HeaderEntry{Name: "Access-Control-Allow-Origin", Value: o},
 			&fetch.HeaderEntry{Name: "Access-Control-Allow-Credentials", Value: "true"},
+		)
+	}
+
+	// A PUT with JSON asks first with a preflight.
+	if e.Request.Method == "OPTIONS" {
+		headers = append(headers,
+			&fetch.HeaderEntry{Name: "Access-Control-Allow-Methods", Value: "GET, PUT"},
+			&fetch.HeaderEntry{Name: "Access-Control-Allow-Headers", Value: "Content-Type"},
 		)
 	}
 

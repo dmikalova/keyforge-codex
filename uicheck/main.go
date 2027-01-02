@@ -59,6 +59,7 @@ type checker struct {
 	out    string
 	w      width
 	failed bool
+	guard  *liveGuard
 }
 
 func run(base, out string, w width) bool {
@@ -103,6 +104,7 @@ func run(base, out string, w width) bool {
 	}
 
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
+	c.guard = guard
 	c.scheme("dark")
 
 	c.pagesRender()
@@ -129,6 +131,13 @@ func run(base, out string, w width) bool {
 	}
 
 	c.noLiveRequests(guard)
+	c.signedIn()
+
+	if guard != nil {
+		if hits := guard.blocked(); len(hits) > 0 {
+			c.fail("no live request while signed in", strings.Join(hits, " "))
+		}
+	}
 
 	return !c.failed
 }
