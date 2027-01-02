@@ -27,7 +27,7 @@ templ recordFields(f recordForm) {
 	if f.KindEditable {
 		<label>
 			Kind
-			<select name="kind" title="A new record can change its kind until Archon Arcana has it.">
+			<select class="mk-select mk-block" name="kind" title="A new record can change its kind until Archon Arcana has it.">
 				for _, k := range ReviewKinds {
 					<option value={ k } selected?={ f.Kind == k }>{ rulingKindLabel(k) }</option>
 				}

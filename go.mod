@@ -11,7 +11,7 @@ require (
 	github.com/dmikalova/keyforge-data v1.276.0
 	github.com/dmikalova/keyforge-ui v1.0.0
 	github.com/dmikalova/login v1.57.1
-	github.com/dmikalova/mklv-ui v0.101.0
+	github.com/dmikalova/mklv-ui v0.107.0
 	github.com/dmikalova/project-standards v1.53.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/magefile/mage v1.17.2
