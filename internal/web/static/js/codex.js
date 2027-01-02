@@ -507,6 +507,8 @@
     panel.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target.tagName === "INPUT") {
         e.preventDefault();
+        // The Enter that ends an IME composition picks a word. Safari gives it only as keyCode 229.
+        if (e.isComposing || e.keyCode === 229) return;
         if (kind.id !== "record") build();
       } else if (e.key === "Escape") {
         e.preventDefault();

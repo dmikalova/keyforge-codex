@@ -290,6 +290,8 @@
         update();
       } else if (ev.key === "Enter") {
         ev.preventDefault();
+        // The Enter that ends an IME composition picks a word. Safari gives it only as keyCode 229.
+        if (ev.isComposing || ev.keyCode === 229) return;
         const first = index.entries
           .filter((e) => !e.el.hidden)
           .sort((a, b) => Number(a.el.style.order) - Number(b.el.style.order))[0];
